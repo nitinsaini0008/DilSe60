@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DilSe60 — I Love You in 60 Languages</title>
+<meta name="description" content="Turn their photo into 'I love you' written in 60 languages. Free, and your photo never leaves your phone.">
+<meta property="og:title" content="DilSe60 — Love in 60 Languages">
+<meta property="og:description" content="Turn their photo into 'I love you' in 60 languages — free, private, made on your phone.">
+<meta name="theme-color" content="#130b06">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>♥</text></svg>">
+<style>
+  :root{
+    --bg:#130b06; --panel:#241610; --input:#20130c; --line:#4a3422;
+    --cream:#f7ead9; --muted:#c9ab8c; --gold:#e8b878;
+    --peach1:#f7cf9b; --peach2:#eebd84; --ink:#2a1a0c;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--cream);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+  body{min-height:100dvh;background:radial-gradient(120% 60% at 50% 0%,#2b1a0f 0%,var(--bg) 55%)}
+  .wrap{max-width:560px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column}
+  /* ---------- header ---------- */
+  header{display:flex;align-items:center;justify-content:space-between;
+    padding:16px 20px 10px}
+  .brand{font-size:21px;font-weight:800;letter-spacing:.01em;color:#fff7ec}
+  .brand .heart{color:var(--gold);font-size:17px;vertical-align:2px}
+  .allgifts{color:var(--cream);font-size:15px;text-decoration:underline;
+    text-underline-offset:4px}
+  .screen{display:none;flex:1;flex-direction:column;padding:0 20px calc(22px + env(safe-area-inset-bottom))}
+  .screen.active{display:flex}
+  /* ---------- landing ---------- */
+  #landing{padding-left:20px;padding-right:20px}
+  .typezone{flex:1;display:flex;align-items:center;justify-content:center;min-height:300px;
+    background:radial-gradient(60% 45% at 50% 50%,rgba(255,180,110,.13),transparent 70%)}
+  #typeText{font-family:Georgia,"Times New Roman",serif;font-weight:700;
+    font-size:clamp(40px,11vw,58px);color:#ffe9c9;white-space:nowrap;
+    text-shadow:0 0 26px rgba(255,190,120,.8),0 0 64px rgba(255,160,90,.45)}
+  #typeCursor{display:inline-block;width:3px;height:.92em;background:#f3d9ae;
+    margin-left:5px;vertical-align:-.1em;box-shadow:0 0 12px rgba(255,200,140,.9);
+    animation:blink 1s steps(1) infinite}
+  @keyframes blink{0%,55%{opacity:1}56%,100%{opacity:0}}
+  h1{font-size:29px;line-height:1.22;margin:0 0 10px;color:#fff7ec;font-weight:800}
+  .sub{color:var(--muted);font-size:15.5px;line-height:1.55;margin:0 0 22px}
+  .peachbtn{appearance:none;border:0;cursor:pointer;width:100%;
+    background:linear-gradient(180deg,var(--peach1),var(--peach2));color:var(--ink);
+    font-size:17px;font-weight:700;padding:17px 20px;border-radius:999px;
+    box-shadow:0 10px 30px rgba(232,184,120,.28),inset 0 1px 0 rgba(255,255,255,.7)}
+  .peachbtn:active{transform:scale(.985)}
+  .peachbtn:disabled{opacity:.55;pointer-events:none}
+  .smallprint{color:#a98a68;font-size:13px;line-height:1.55;margin:14px 2px 0}
+  .smallprint b{color:var(--cream)}
+  /* ---------- crop ---------- */
+  h2{font-size:21px;font-weight:800;color:#fff7ec;margin:14px 0 4px}
+  .hint{color:var(--muted);font-size:14.5px;margin:0 0 16px}
+  #cropFrame{position:relative;width:min(100%,420px);aspect-ratio:5/6;margin:0 auto;
+    overflow:hidden;border-radius:18px;border:1px solid var(--line);background:#000;
+    touch-action:none;cursor:grab}
+  #cropFrame:active{cursor:grabbing}
+  #cropImg{position:absolute;left:0;top:0;transform-origin:0 0;user-select:none;
+    -webkit-user-drag:none;pointer-events:none}
+  .zoomrow{display:flex;align-items:center;gap:14px;width:min(100%,420px);
+    margin:18px auto 4px;color:var(--cream);font-size:15px}
+  input[type=range]{flex:1;accent-color:var(--peach2);height:32px}
+  #useBtn{margin-top:14px}
+  .cancel{display:block;margin:14px auto 0;background:none;border:0;cursor:pointer;
+    color:var(--cream);font-size:15.5px;text-decoration:underline;text-underline-offset:4px}
+  /* ---------- result ---------- */
+  #result{padding-left:0;padding-right:0}
+  #cv{display:block;width:100%;aspect-ratio:5/6;background:#0d0704;touch-action:none}
+  .controls{padding:18px 20px 0}
+  .ctl-label{font-size:15px;font-weight:700;color:#fff7ec;margin:0 0 9px}
+  #endWords{width:100%;background:var(--input);border:1px solid #3d2817;color:var(--cream);
+    border-radius:14px;padding:15px 16px;font-size:16px;outline:none;margin-bottom:16px}
+  #endWords:focus{border-color:var(--gold)}
+  .seg{display:flex;background:#2a1a10;border-radius:999px;padding:4px;margin-bottom:18px}
+  .seg button{flex:1;appearance:none;border:0;background:transparent;color:var(--muted);
+    font-size:15.5px;font-weight:600;padding:13px 6px;border-radius:999px;cursor:pointer}
+  .seg button.on{background:#fff7ec;color:#1c110a}
+  .agree{display:flex;gap:11px;align-items:flex-start;font-size:14.5px;line-height:1.5;
+    color:var(--cream);margin:0 0 18px;cursor:pointer;border-radius:12px;padding:6px}
+  .agree.warn{background:rgba(255,110,70,.14);outline:1px solid rgba(255,140,90,.55)}
+  .agree input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--peach2);flex:none}
+  .agree a{color:var(--cream);text-decoration:underline;text-underline-offset:3px}
+  .subrow{display:flex;gap:10px;margin-top:14px}
+  .ghost{flex:1;appearance:none;border:1px solid var(--line);background:rgba(36,22,16,.85);
+    color:var(--cream);font-size:15px;font-weight:600;padding:13px 6px;border-radius:999px;cursor:pointer}
+  .ghost:active{transform:scale(.98)}
+  #status{margin-top:13px;text-align:center;color:var(--muted);font-size:14px;
+    min-height:20px;line-height:1.5}
+  .foot{margin-top:auto;padding:26px 20px 4px;text-align:center;color:#8a6c50;
+    font-size:13px;line-height:1.7}
+  .foot a{color:var(--gold);text-decoration:none}
+  /* ---------- modal ---------- */
+  #modal{position:fixed;inset:0;background:rgba(8,5,3,.78);display:none;z-index:60;
+    align-items:flex-end;justify-content:center}
+  #modal.show{display:flex}
+  .sheet{background:#20130c;border:1px solid var(--line);border-radius:22px 22px 0 0;
+    max-width:560px;width:100%;max-height:82dvh;overflow:auto;padding:24px 22px 30px}
+  .sheet h3{margin:0 0 12px;font-size:20px;color:#fff7ec}
+  .sheet p{color:var(--muted);font-size:14.5px;line-height:1.65;margin:0 0 12px}
+  .sheet .peachbtn{margin-top:8px}
+  #making{position:fixed;inset:0;background:rgba(10,6,4,.88);display:none;z-index:50;
+    align-items:center;justify-content:center;flex-direction:column;gap:14px}
+  #making.show{display:flex}
+  #making .heart{font-size:44px;animation:pulse 1s ease-in-out infinite;color:var(--gold)}
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.22)}}
+  #making p{font-family:Georgia,serif;font-style:italic;font-size:19px;color:var(--cream);margin:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">DilSe60 <span class="heart">♥</span></div>
+    <a class="allgifts" href="https://www.instagram.com/tech.with.nitin" target="_blank" rel="noopener">All gifts</a>
+  </header>
+
+  <!-- ============ LANDING ============ -->
+  <section id="landing" class="screen active">
+    <div class="typezone" aria-hidden="true"><div><span id="typeText"></span><span id="typeCursor"></span></div></div>
+    <h1>Turn their photo into<br>&ldquo;I love you&rdquo;</h1>
+    <p class="sub">Thousands of them, in 60 languages, until they become the person
+      you love. Try it free with any photo, then send it as a video.</p>
+    <button class="peachbtn" id="chooseBtn">Choose a photo</button>
+    <p class="smallprint"><b>Free.</b> Your photo stays on your phone — it is never
+      uploaded, and nobody else can see it.</p>
+    <div class="foot">Made with love by <a href="https://www.instagram.com/tech.with.nitin" target="_blank" rel="noopener">@tech.with.nitin</a></div>
+  </section>
+
+  <!-- ============ CROP ============ -->
+  <section id="crop" class="screen">
+    <h2>Fill the frame with their face</h2>
+    <p class="hint">Zoom in, then drag the photo.</p>
+    <div id="cropFrame"><img id="cropImg" alt="Your chosen photo"></div>
+    <div class="zoomrow"><span>Zoom</span><input type="range" id="zoom" min="1" max="3" step="0.01" value="1" aria-label="Zoom"></div>
+    <button class="peachbtn" id="useBtn">Use this photo</button>
+    <button class="cancel" id="cancelBtn">Cancel</button>
+    <div class="foot">Your photo never leaves this device.</div>
+  </section>
+
+  <!-- ============ RESULT ============ -->
+  <section id="result" class="screen">
+    <canvas id="cv" width="900" height="1080"></canvas>
+    <div class="controls">
+      <div class="ctl-label">Words at the end</div>
+      <input id="endWords" type="text" maxlength="42" value="until it became you" aria-label="Words at the end">
+      <div class="seg" role="group" aria-label="Style">
+        <button id="modeIvory" class="on">Warm ivory</button>
+        <button id="modeColour">Full colour</button>
+      </div>
+      <label class="agree" id="agreeRow">
+        <input type="checkbox" id="agree">
+        <span>I may use this photo, and I agree to the
+          <a href="#" id="termsLink">Terms</a> and
+          <a href="#" id="privacyLink">Privacy policy</a>.</span>
+      </label>
+      <button class="peachbtn" id="downloadBtn">Download video · Free</button>
+      <div class="subrow">
+        <button class="ghost" id="replayBtn">&#8635; Replay</button>
+        <button class="ghost" id="shareBtn">Share</button>
+        <button class="ghost" id="anotherBtn">Make another</button>
+      </div>
+      <div id="status"></div>
+    </div>
+    <div class="foot">DilSe60 · Made with love by <a href="https://www.instagram.com/tech.with.nitin" target="_blank" rel="noopener">@tech.with.nitin</a><br>
+      Your photo is processed only on your device.</div>
+  </section>
+</div>
+
+<!-- ============ TERMS / PRIVACY ============ -->
+<div id="modal" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <h3 id="modalTitle">Terms</h3>
+    <div id="modalBody"></div>
+    <button class="peachbtn" id="modalClose">Close</button>
+  </div>
+</div>
+
+<div id="making"><div class="heart">♥</div><p>writing it in 60 languages&hellip;</p></div>
+<input type="file" id="fileInput" accept="image/*" hidden>
+
+<script>
+"use strict";
+/* ================================================================
+   DilSe60 — a photo becomes a face made of "I love you"
+   in 60 languages. Everything runs on the visitor's device.
+   No uploads, no tracking, no payment.
+   ================================================================ */
+const $ = id => document.getElementById(id);
+
+/* ---------- the 60 languages ---------- */
+const LANGS = [
+  ["English","I love you"],["Hindi","मुझे तुमसे प्यार है"],["Spanish","Te amo"],
+  ["French","Je t'aime"],["German","Ich liebe dich"],["Italian","Ti amo"],
+  ["Portuguese","Eu te amo"],["Russian","Я тебя люблю"],["Ukrainian","Я тебе кохаю"],
+  ["Greek","Σ' αγαπώ"],["Turkish","Seni seviyorum"],["Arabic","أحبك"],
+  ["Persian","دوستت دارم"],["Hebrew","אני אוהב אותך"],["Marathi","मी तुझ्यावर प्रेम करतो"],
+  ["Bengali","আমি তোমাকে ভালোবাসি"],["Tamil","நான் உன்னை காதலிக்கிறேன்"],
+  ["Telugu","నేను నిన్ను ప్రేమిస్తున్నాను"],["Kannada","ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ"],
+  ["Malayalam","ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു"],["Gujarati","હું તને પ્રેમ કરું છું"],
+  ["Punjabi","ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ"],["Armenian","Ես սիրում եմ քեզ"],
+  ["Georgian","მე შენ მიყვარხარ"],["Thai","ฉันรักเธอ"],["Icelandic","Ég elska þig"],
+  ["Filipino","Mahal kita"],["Dutch","Ik hou van je"],["Swedish","Jag älskar dig"],
+  ["Norwegian","Jeg elsker deg"],["Finnish","Rakastan sinua"],["Polish","Kocham cię"],
+  ["Czech","Miluji tě"],["Slovak","Ľúbim ťa"],["Hungarian","Szeretlek"],
+  ["Romanian","Te iubesc"],["Croatian","Volim te"],["Lithuanian","Aš tave myliu"],
+  ["Latvian","Es tevi mīlu"],["Estonian","Ma armastan sind"],["Irish","Tá grá agam duit"],
+  ["Welsh","Rwy'n dy garu di"],["Catalan","T'estimo"],["Basque","Maite zaitut"],
+  ["Albanian","Të dua"],["Indonesian","Aku cinta kamu"],["Vietnamese","Anh yêu em"],
+  ["Swahili","Nakupenda"],["Korean","사랑해"],["Chinese","我爱你"],["Japanese","愛してる"],
+  ["Spanish","Te quiero"],["French","Je t'adore"],["Afrikaans","Ek is lief vir jou"],
+  ["Assamese","মই তোমাক ভাল পাওঁ"],["Slovenian","Ljubim te"],["Hawaiian","Aloha au iā ʻoe"],
+  ["Nepali","म तिमीलाई माया गर्छु"],["Danish","Jeg elsker dig"],["Bulgarian","Обичам те"],
+  ["Serbian","Волим те"],["Zulu","Ngiyakuthanda"]
+];
+
+/* ---------- helpers ---------- */
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const ease=x=>{x=clamp(x);return x*x*(3-2*x);};
+const seg=(t,a,b)=>ease((t-a)/(b-a));
+function mulberry(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;
+  let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;
+  return((t^t>>>14)>>>0)/4294967296;};}
+
+/* ---------- landing typing ---------- */
+(function(){
+  const el=$("typeText"), word="I love you";
+  let i=0, dir=1;
+  (function tick(){
+    el.textContent=word.slice(0,i);
+    let wait=dir>0?115:55;
+    if(i===word.length&&dir>0){dir=-1;wait=2100;}
+    else if(i===0&&dir<0){dir=1;wait=650;}
+    else i+=dir;
+    setTimeout(tick,wait);
+  })();
+})();
+
+/* ---------- screens ---------- */
+function show(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  $(id).classList.add("active");
+  window.scrollTo(0,0);
+}
+
+/* ---------- terms / privacy ---------- */
+const LEGAL={
+  Terms:`<p>DilSe60 is a free gift maker. You may use it to create a personal
+    gift for someone you love.</p>
+    <p>Please only use a photo you have the right to use — your own photo, or a
+    photo of someone who would be happy for you to make this gift for them.
+    Do not use DilSe60 to embarrass, harass or impersonate anyone.</p>
+    <p>The videos you create are yours to keep and share. DilSe60 is provided
+    as-is, without warranty.</p>`,
+  "Privacy policy":`<p><b>Your photo never leaves your phone.</b> DilSe60 runs
+    completely inside your browser: the photo you choose is processed on your
+    device and is never uploaded to any server.</p>
+    <p>We do not collect your photo, your name, or any personal information,
+    and there is no account to create. When you download the video, it is
+    created on your device too.</p>
+    <p>Questions? Message <a href="https://www.instagram.com/tech.with.nitin"
+    target="_blank" rel="noopener" style="color:var(--gold)">@tech.with.nitin</a>
+    on Instagram.</p>`
+};
+function openLegal(name){
+  $("modalTitle").textContent=name;
+  $("modalBody").innerHTML=LEGAL[name];
+  $("modal").classList.add("show");
+}
+$("termsLink").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();openLegal("Terms");});
+$("privacyLink").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();openLegal("Privacy policy");});
+$("modalClose").addEventListener("click",()=>$("modal").classList.remove("show"));
+$("modal").addEventListener("click",e=>{if(e.target===$("modal"))$("modal").classList.remove("show");});
+
+/* ---------- photo picking & cropping ---------- */
+const fileInput=$("fileInput"), cropFrame=$("cropFrame"), cropImg=$("cropImg"), zoomEl=$("zoom");
+let img=null, imgURL=null;
+let baseScale=1, zoom=1, offX=0, offY=0;
+
+$("chooseBtn").addEventListener("click",()=>fileInput.click());
+$("cancelBtn").addEventListener("click",()=>show("landing"));
+fileInput.addEventListener("change",()=>{
+  const f=fileInput.files && fileInput.files[0];
+  if(!f) return;
+  if(imgURL) URL.revokeObjectURL(imgURL);
+  imgURL=URL.createObjectURL(f);
+  const im=new Image();
+  im.onload=()=>{ img=im; cropImg.src=imgURL; show("crop"); requestAnimationFrame(resetCrop); };
+  im.onerror=()=>alert("That photo could not be opened. Please try another one.");
+  im.src=imgURL;
+  fileInput.value="";
+});
+function frameSize(){ const r=cropFrame.getBoundingClientRect(); return {w:r.width,h:r.height}; }
+function resetCrop(){
+  const {w,h}=frameSize();
+  baseScale=Math.max(w/img.naturalWidth, h/img.naturalHeight);
+  zoom=1.32; zoomEl.value=zoom;
+  const s=baseScale*zoom;
+  offX=(w-img.naturalWidth*s)/2;
+  offY=h*0.40-img.naturalHeight*0.28*s;   /* faces usually sit in the upper third */
+  applyCrop();
+}
+function clampCrop(){
+  const {w,h}=frameSize(), s=baseScale*zoom;
+  offX=clamp(offX, w-img.naturalWidth*s, 0);
+  offY=clamp(offY, h-img.naturalHeight*s, 0);
+}
+function applyCrop(){
+  clampCrop();
+  const s=baseScale*zoom;
+  cropImg.style.width=(img.naturalWidth*s)+"px";
+  cropImg.style.height=(img.naturalHeight*s)+"px";
+  cropImg.style.transform=`translate(${offX}px,${offY}px)`;
+}
+zoomEl.addEventListener("input",()=>{
+  const {w,h}=frameSize(), old=baseScale*zoom;
+  const cx=(w/2-offX)/old, cy=(h/2-offY)/old;
+  zoom=parseFloat(zoomEl.value);
+  const s=baseScale*zoom;
+  offX=w/2-cx*s; offY=h/2-cy*s;
+  applyCrop();
+});
+const pointers=new Map(); let pinchDist=0;
+cropFrame.addEventListener("pointerdown",e=>{
+  cropFrame.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pointers.size===2){
+    const p=[...pointers.values()];
+    pinchDist=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);
+  }
+});
+cropFrame.addEventListener("pointermove",e=>{
+  if(!pointers.has(e.pointerId)) return;
+  const prev=pointers.get(e.pointerId);
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pointers.size===1){
+    offX+=e.clientX-prev.x; offY+=e.clientY-prev.y; applyCrop();
+  }else if(pointers.size===2){
+    const p=[...pointers.values()];
+    const d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);
+    if(pinchDist>0){
+      zoom=clamp(zoom*d/pinchDist,1,3); zoomEl.value=zoom;
+      applyCrop();
+    }
+    pinchDist=d;
+  }
+});
+const endPointer=e=>{pointers.delete(e.pointerId);};
+cropFrame.addEventListener("pointerup",endPointer);
+cropFrame.addEventListener("pointercancel",endPointer);
+
+/* ================================================================
+   Word mosaic generation
+   ================================================================ */
+const MW=1500, MH=1800;                 /* mosaic master, aspect 5/6 */
+let layout=[];
+const mosaicCache={};
+let bigWords=null, mode="ivory";
+
+function buildLayout(){
+  const SW=500, SH=600;
+  const sc=document.createElement("canvas"); sc.width=SW; sc.height=SH;
+  const sx=sc.getContext("2d");
+  const {w,h}=frameSize(), s=baseScale*zoom;
+  sx.drawImage(img,-offX/s,-offY/s,w/s,h/s,0,0,SW,SH);
+  const px=sx.getImageData(0,0,SW,SH).data;
+  const lum=new Float32Array(SW*SH), warm=new Float32Array(SW*SH);
+  for(let i=0;i<SW*SH;i++){
+    const r=px[i*4],g=px[i*4+1],b=px[i*4+2];
+    let l=(0.299*r+0.587*g+0.114*b)/255;
+    const blue=clamp((b-r-10)/60);           /* blue clothing sinks below the face */
+    l*=1-0.75*blue;
+    l=clamp((l-0.03)/0.95);
+    l=clamp(Math.pow(l,0.92)*1.02);          /* keep facial shading, no white clip */
+    const wv=clamp((r-b-5)/90);              /* warm skin is the brightest thing */
+    l*=0.90+0.20*wv;
+    if(r>g&&g>b&&r-b>25) l*=1.05;            /* skin-tone lift */
+    lum[i]=clamp(l); warm[i]=clamp((r-b)/140);
+  }
+  /* auto contrast: stretch this photo's tones across the full range */
+  const hist=new Uint32Array(256);
+  for(let i=0;i<SW*SH;i++) hist[Math.min(255,lum[i]*256|0)]++;
+  let acc=0,p5=0,p95=1;
+  for(let b=0;b<256;b++){acc+=hist[b];if(acc<SW*SH*0.05)p5=b/255;if(acc<SW*SH*0.95)p95=b/255;}
+  if(p95-p5>0.25) for(let i=0;i<SW*SH;i++)
+    lum[i]=0.13+0.87*clamp(lerp(lum[i],clamp((lum[i]-p5)/(p95-p5)),0.7));
+  else for(let i=0;i<SW*SH;i++) lum[i]=0.13+0.87*lum[i];
+  /* detail emphasis so eyes / lips read in the words */
+  const blur=new Float32Array(SW*SH), R=9;
+  for(let y=0;y<SH;y++)for(let x=0;x<SW;x++){
+    let sum=0,n=0;
+    for(let dy=-R;dy<=R;dy+=3)for(let dx=-R;dx<=R;dx+=3){
+      const xx=x+dx,yy=y+dy;
+      if(xx>=0&&xx<SW&&yy>=0&&yy<SH){sum+=lum[yy*SW+xx];n++;}
+    }
+    blur[y*SW+x]=sum/n;
+  }
+  for(let i=0;i<SW*SH;i++){
+    let l=lum[i]+clamp(1.5*(lum[i]-blur[i]),-0.28,0.28);   /* carve eyes / lips */
+    l=lerp(l,l*l*(3-2*l),0.45);                            /* gentle S-curve */
+    lum[i]=clamp(l);
+  }
+
+  const meas=document.createElement("canvas").getContext("2d");
+  const rnd=mulberry(11);
+  layout=[]; let idx=0;
+  for(let y=2;y<MH-6;y+=6){
+    const fs=8.5;
+    meas.font=fs+"px Georgia,serif";
+    let x=-Math.floor(rnd()*50);
+    while(x<MW){
+      const phrase=LANGS[idx%LANGS.length][1]; idx++;
+      const tw=meas.measureText(phrase).width;
+      const cx=clamp(Math.floor((x+tw/2)/MW*SW),0,SW-1);
+      const cy=clamp(Math.floor((y+fs/2)/MH*SH),0,SH-1);
+      const i=cy*SW+cx;
+      let v=lum[i];
+      /* lit panel: bright centre, edges fade into darkness */
+      const nx=(x+tw/2)/MW-0.5, ny=(y+fs/2)/MH-0.5;
+      const edge=Math.max(Math.abs(nx)*2,Math.abs(ny)*2);
+      v*=clamp(1.08-0.75*Math.pow(edge,4),0.22,1);
+      const fy=clamp(((y/MH)-0.80)/0.20); v*=1-0.35*(fy*fy*(3-2*fy));
+      layout.push({x,y,phrase,fs,v,w:warm[i],
+        r:px[i*4],g:px[i*4+1],b:px[i*4+2],j:0.96+rnd()*0.07});
+      x+=tw+2+rnd()*3;
+    }
+  }
+}
+const PAL=[[0,[26,17,10]],[0.15,[84,54,30]],[0.35,[168,112,62]],
+             [0.55,[230,176,112]],[0.75,[252,224,178]],[1,[255,250,238]]];
+function palette(v){
+  v=clamp(v);
+  for(let i=0;i<PAL.length-1;i++){
+    if(v<=PAL[i+1][0]){
+      const t=(v-PAL[i][0])/(PAL[i+1][0]-PAL[i][0]);
+      const a=PAL[i][1],b=PAL[i+1][1];
+      return [lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];
+    }
+  }
+  return PAL[PAL.length-1][1];
+}
+function renderMosaic(which){
+  if(mosaicCache[which]) return mosaicCache[which];
+  const c=document.createElement("canvas"); c.width=MW; c.height=MH;
+  const ctx=c.getContext("2d");
+  ctx.fillStyle="#0c0704"; ctx.fillRect(0,0,MW,MH);
+  ctx.textBaseline="top";
+  let lastFont="";
+  for(const wd of layout){
+    if(which!=="uniform" && wd.v<=0.015) continue;
+    const f=wd.fs+"px Georgia,serif";
+    if(f!==lastFont){ctx.font=f;lastFont=f;}
+    let col;
+    if(which==="uniform"){
+      col=palette(0.32+((wd.x*7+wd.y*13)%55)/100);
+    }else if(which==="colour"){
+      const boost=0.35+wd.v*1.15;
+      col=[clamp(wd.r*boost,0,255),clamp(wd.g*boost,0,255),clamp(wd.b*boost,0,255)];
+      const iv=palette(wd.v*wd.j);
+      col=[lerp(col[0],iv[0],0.15),lerp(col[1],iv[1],0.15),lerp(col[2],iv[2],0.15)];
+    }else{
+      col=palette(wd.v*wd.j);
+      col=[Math.min(255,col[0]*(1+0.10*wd.w)),col[1],Math.max(0,col[2]*(1-0.18*wd.w))];
+    }
+    ctx.fillStyle=`rgb(${col[0]|0},${col[1]|0},${col[2]|0})`;
+    ctx.fillText(wd.phrase,wd.x,wd.y);
+  }
+  mosaicCache[which]=c;
+  return c;
+}
+function renderBigWords(){
+  if(bigWords) return bigWords;
+  const c=document.createElement("canvas"); c.width=MW; c.height=MH;
+  const ctx=c.getContext("2d"); ctx.textBaseline="top";
+  const rnd=mulberry(23); let idx=0;
+  for(let y=-24;y<MH;){
+    const fs=[44,56,70,86,104,124][Math.floor(rnd()*6)];
+    ctx.font=fs+"px Georgia,serif";
+    let x=-Math.floor(rnd()*180);
+    while(x<MW){
+      const phrase=LANGS[(idx*7+3)%LANGS.length][1]; idx++;
+      const tw=ctx.measureText(phrase).width;
+      ctx.fillStyle=`rgba(${205+rnd()*50|0},${150+rnd()*55|0},${95+rnd()*55|0},${(0.4+rnd()*0.55).toFixed(2)})`;
+      ctx.fillText(phrase,x,y);
+      x+=tw+18+rnd()*48;
+    }
+    y+=fs*0.98;
+  }
+  bigWords=c; return c;
+}
+
+/* ================================================================
+   Portrait stage — clean, no terminal. The controls live below
+   the portrait the whole time, exactly like the reference.
+   ================================================================ */
+const cv=$("cv"), ctx=cv.getContext("2d");
+const W=900, H=1080, DUR=6.8;
+let state="idle", playStart=0, rafId=null, onAnimEnd=null, recording=false;
+let hintAlpha=0, touchedOnce=false;
+
+/* touch camera: zoom into the touched area, smooth lerp */
+const cam={scale:1,cx:0.5,cy:0.5,tScale:1,tCx:0.5,tCy:0.5};
+const touch={active:false,x:W/2,y:H*0.42,alpha:0,lang:1};
+
+function camBox(scale,cx,cy){
+  const cw=MW/scale, ch=MH/scale;
+  return {x:clamp(cx*MW-cw/2,0,MW-cw),y:clamp(cy*MH-ch/2,0,MH-ch),w:cw,h:ch};
+}
+/* draw a mosaic through the camera in horizontal slices with a
+   gentle water-ripple wobble */
+function drawMosaic(source,scale,cx,cy,alpha,amp){
+  if(alpha<=0.01) return;
+  const box=camBox(scale,cx,cy);
+  ctx.save();
+  ctx.globalAlpha=alpha;
+  const slice=8, rt=performance.now()/1000;
+  for(let dy=0;dy<H;dy+=slice){
+    const sy=box.y+dy/H*box.h, sh=slice/H*box.h+1;
+    const dx=amp*(0.78*Math.sin(6.2832*(dy/170+rt*0.45)+1.3*Math.sin(6.2832*(0.5-rt*0.28)))
+                 +0.22*Math.sin(6.2832*(dy/60-rt*0.8)));
+    ctx.drawImage(source,box.x,sy,box.w,sh,dx-2,dy,W+4,slice+1);
+  }
+  ctx.restore();
+}
+function radialGlow(x,y,r,rgb,alpha){
+  if(alpha<=0.01) return;
+  const g=ctx.createRadialGradient(x,y,0,x,y,r);
+  g.addColorStop(0,`rgba(${rgb},${alpha})`);
+  g.addColorStop(0.55,`rgba(${rgb},${alpha*0.38})`);
+  g.addColorStop(1,`rgba(${rgb},0)`);
+  ctx.fillStyle=g;
+  ctx.fillRect(x-r,y-r,r*2,r*2);
+}
+function pill(x,y,label,alpha){
+  if(alpha<=0.01) return;
+  ctx.save();
+  ctx.font="italic 600 31px Georgia,serif";
+  const tw=ctx.measureText(label).width, pw=tw+52, ph=52;
+  const px=clamp(x-pw/2,10,W-pw-10), py=clamp(y-ph/2,10,H-ph-10);
+  ctx.globalAlpha=alpha;
+  ctx.beginPath();
+  ctx.roundRect(px,py,pw,ph,ph/2);
+  ctx.fillStyle="rgba(18,10,7,0.88)"; ctx.fill();
+  ctx.strokeStyle="rgba(235,215,190,0.9)"; ctx.lineWidth=1.8; ctx.stroke();
+  ctx.fillStyle="#faf2e6"; ctx.textAlign="center"; ctx.textBaseline="middle";
+  ctx.fillText(label,px+pw/2,py+ph/2+1);
+  ctx.restore();
+}
+function italicText(x,y,text,size,alpha,align="center"){
+  if(alpha<=0.01) return;
+  ctx.save();
+  ctx.globalAlpha=alpha;
+  ctx.font=`italic 500 ${size}px Georgia,serif`;
+  ctx.textAlign=align; ctx.textBaseline="middle";
+  ctx.shadowColor="rgba(0,0,0,0.7)"; ctx.shadowBlur=16;
+  ctx.fillStyle="#faf4ec";
+  ctx.fillText(text,x,y);
+  ctx.restore();
+}
+
+function drawPortrait(t){
+  ctx.fillStyle="#0d0704"; ctx.fillRect(0,0,W,H);
+  const endWords=($("endWords").value||"until it became you").trim()||"until it became you";
+
+  if(state==="playing"||recording){
+    /* ---- opening animation ---- */
+    const faceA=seg(t,2.4,5.2);
+    const scale=lerp(1.30,1.0,seg(t,1.6,5.4));
+    const cy=lerp(0.44,0.5,seg(t,1.6,5.4));
+    if(faceA<1) drawMosaic(renderMosaic("uniform"),scale,0.5,cy,seg(t,1.5,2.9),3.2);
+    drawMosaic(renderMosaic(mode),scale,0.5,cy,faceA,3.2);
+    /* big golden words fill the frame */
+    const bigA=seg(t,1.15,2.0)*(1-seg(t,2.5,3.6));
+    if(bigA>0.01) drawMosaic(renderBigWords(),lerp(1.55,1.08,seg(t,1.1,3.4)),0.5,0.46,bigA*0.95,1.4);
+    /* warm white light on the face */
+    radialGlow(W/2,H*0.36,520,"255,247,236",0.17*seg(t,3.4,5.6));
+    /* typing I love you */
+    const chars=Math.floor(seg(t,0.15,1.25)*10);
+    const typeA=1-seg(t,1.7,2.4);
+    if(typeA>0.01){
+      ctx.save();
+      ctx.globalAlpha=typeA; ctx.textAlign="center"; ctx.textBaseline="middle";
+      ctx.font="700 84px Georgia,serif";
+      ctx.shadowColor="rgba(255,170,100,0.95)"; ctx.shadowBlur=44;
+      ctx.fillStyle="#fff0dc";
+      const txt="I love you".slice(0,chars);
+      ctx.fillText(txt,W/2,H*0.42);
+      ctx.fillText(txt,W/2,H*0.42);
+      if((t*2)%1<0.62){
+        const tw=ctx.measureText(txt).width;
+        ctx.shadowBlur=10;
+        ctx.fillRect(W/2+tw/2+10,H*0.42-40,4,80);
+      }
+      ctx.restore();
+    }
+    italicText(46,66,"I love you, in every",36,seg(t,1.9,2.5)*(1-seg(t,4.2,5.0)),"left");
+    italicText(46,112,"language I could find",36,seg(t,1.9,2.5)*(1-seg(t,4.2,5.0)),"left");
+    italicText(W/2,60,endWords,42,seg(t,5.4,6.2));
+  }else{
+    /* ---- interactive portrait ---- */
+    drawMosaic(renderMosaic(mode),cam.scale,cam.cx,cam.cy,1,0.7);
+    /* warm white light focus on the face, follows the view */
+    const fx=(0.5-(cam.cx-0.5/cam.scale))*cam.scale*W;
+    const fy=(0.36-(cam.cy-0.5/cam.scale))*cam.scale*H;
+    radialGlow(clamp(fx,-200,W+200),clamp(fy,-200,H+200),460*cam.scale,"255,247,236",0.07);
+    /* ending words fade away as you zoom in */
+    italicText(W/2,60,endWords,42,clamp(1-(cam.scale-1)/0.35));
+    /* touch: reddish glow + language pill + finger dot */
+    if(touch.alpha>0.01){
+      radialGlow(touch.x,touch.y,250,"255,92,58",0.55*touch.alpha);
+      radialGlow(touch.x,touch.y,120,"255,190,140",0.32*touch.alpha);
+      ctx.save();
+      ctx.globalAlpha=touch.alpha;
+      ctx.fillStyle="rgba(255,252,248,0.95)";
+      ctx.beginPath(); ctx.arc(touch.x,touch.y,8,0,6.284); ctx.fill();
+      ctx.strokeStyle="rgba(255,252,248,0.75)"; ctx.lineWidth=2.2;
+      ctx.beginPath(); ctx.arc(touch.x,touch.y,17,0,6.284); ctx.stroke();
+      ctx.restore();
+      pill(touch.x,touch.y-96,LANGS[touch.lang%LANGS.length][0],touch.alpha);
+    }
+    if(hintAlpha>0.01)
+      italicText(W/2,H-42,"touch and hold — every language is hiding there",27,hintAlpha*0.92);
+  }
+  if(recording){
+    ctx.save();
+    ctx.font="700 25px -apple-system,'Segoe UI',Roboto,Arial,sans-serif";
+    ctx.textAlign="right"; ctx.textBaseline="alphabetic";
+    ctx.shadowColor="rgba(0,0,0,0.7)"; ctx.shadowBlur=10;
+    ctx.fillStyle="rgba(250,242,230,0.92)";
+    ctx.fillText("DilSe60 ♥",W-26,H-24);
+    ctx.restore();
+  }
+}
+
+/* ---------- playback / render loop ---------- */
+function stopLoop(){ if(rafId) cancelAnimationFrame(rafId); rafId=null; }
+function play(onEnd){
+  stopLoop();
+  state="playing"; onAnimEnd=onEnd||null;
+  cam.scale=1; cam.cx=0.5; cam.cy=0.5;
+  cam.tScale=1; cam.tCx=0.5; cam.tCy=0.5;
+  touch.active=false; touch.alpha=0; hintAlpha=0;
+  playStart=performance.now();
+  const step=now=>{
+    const t=(now-playStart)/1000;
+    if(t>=DUR){
+      state="interactive";
+      drawPortrait(DUR);
+      startIdleLoop();
+      if(onAnimEnd){const cb=onAnimEnd;onAnimEnd=null;cb();}
+      return;
+    }
+    drawPortrait(t);
+    rafId=requestAnimationFrame(step);
+  };
+  rafId=requestAnimationFrame(step);
+}
+function startIdleLoop(){
+  stopLoop();
+  const step=()=>{
+    if(state!=="interactive") return;
+    /* smooth camera + glow follow */
+    cam.scale+=(cam.tScale-cam.scale)*0.13;
+    cam.cx+=(cam.tCx-cam.cx)*0.16;
+    cam.cy+=(cam.tCy-cam.cy)*0.16;
+    touch.alpha+=((touch.active?1:0)-touch.alpha)*0.14;
+    const hintTarget=(!touchedOnce&&!touch.active)?1:0;
+    hintAlpha+=(hintTarget-hintAlpha)*0.05;
+    drawPortrait(DUR);
+    rafId=requestAnimationFrame(step);
+  };
+  rafId=requestAnimationFrame(step);
+}
+
+/* ---------- touch zoom ---------- */
+function canvasPos(e){
+  const r=cv.getBoundingClientRect();
+  return [(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H];
+}
+function touchTo(e){
+  const [x,y]=canvasPos(e);
+  touch.x=x; touch.y=y;
+  /* mosaic point under the finger, through the current camera */
+  const mx=cam.cx+(x/W-0.5)/cam.scale;
+  const my=cam.cy+(y/H-0.5)/cam.scale;
+  const half=0.5/2.35;
+  cam.tScale=2.35;
+  cam.tCx=clamp(mx,half,1-half);
+  cam.tCy=clamp(my,half,1-half);
+  /* language changes as the finger travels across the face */
+  const cellX=Math.floor(clamp(mx)*6), cellY=Math.floor(clamp(my)*7);
+  touch.lang=Math.abs(cellX*11+cellY*17)%LANGS.length;
+}
+cv.addEventListener("pointerdown",e=>{
+  if(state!=="interactive") return;
+  cv.setPointerCapture(e.pointerId);
+  touch.active=true; touchedOnce=true;
+  touchTo(e);
+});
+cv.addEventListener("pointermove",e=>{
+  if(state!=="interactive") return;
+  if(touch.active) touchTo(e);
+  else if(e.pointerType==="mouse"){ touch.active=true; touchedOnce=true; touchTo(e); }
+});
+const touchEnd=()=>{
+  touch.active=false;
+  cam.tScale=1; cam.tCx=0.5; cam.tCy=0.5;
+};
+cv.addEventListener("pointerup",touchEnd);
+cv.addEventListener("pointercancel",touchEnd);
+cv.addEventListener("pointerleave",touchEnd);
+
+/* ---------- make / controls ---------- */
+$("useBtn").addEventListener("click",()=>{
+  $("making").classList.add("show");
+  setTimeout(()=>{
+    for(const k in mosaicCache) delete mosaicCache[k];
+    buildLayout();
+    renderMosaic(mode); renderMosaic("uniform"); renderBigWords();
+    $("making").classList.remove("show");
+    $("status").textContent="";
+    show("result");
+    play();
+  },60);
+});
+$("replayBtn").addEventListener("click",()=>{ if(!recording) play(); });
+$("anotherBtn").addEventListener("click",()=>{
+  stopLoop(); state="idle"; show("landing");
+});
+function setMode(m){
+  mode=m;
+  $("modeIvory").classList.toggle("on",m==="ivory");
+  $("modeColour").classList.toggle("on",m==="colour");
+  if(state==="interactive") drawPortrait(DUR);
+}
+$("modeIvory").addEventListener("click",()=>setMode("ivory"));
+$("modeColour").addEventListener("click",()=>setMode("colour"));
+$("agree").addEventListener("change",()=>{
+  if($("agree").checked) $("agreeRow").classList.remove("warn");
+});
+
+/* ---------- download video (records the animation, no terminal) ---------- */
+$("downloadBtn").addEventListener("click",()=>{
+  if(recording) return;
+  const status=$("status");
+  if(!$("agree").checked){
+    $("agreeRow").classList.add("warn");
+    status.textContent="Please tick the box first — it confirms you may use this photo.";
+    $("agreeRow").scrollIntoView({behavior:"smooth",block:"center"});
+    return;
+  }
+  if(!cv.captureStream||typeof MediaRecorder==="undefined"){
+    status.textContent="Video download is not supported in this browser. Try Chrome on Android, or screen-record the replay.";
+    return;
+  }
+  const mimes=["video/mp4;codecs=avc1","video/mp4","video/webm;codecs=vp9","video/webm"];
+  const mime=mimes.find(m=>{try{return MediaRecorder.isTypeSupported(m);}catch(e){return false;}});
+  if(!mime){
+    status.textContent="Video download is not supported in this browser. Try Chrome on Android, or screen-record the replay.";
+    return;
+  }
+  recording=true;
+  $("downloadBtn").disabled=true;
+  status.textContent="Recording your video — watch it play once…";
+  window.scrollTo({top:0,behavior:"smooth"});
+  const stream=cv.captureStream(30);
+  const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:9000000});
+  const chunks=[];
+  rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+  rec.onstop=()=>{
+    recording=false;
+    $("downloadBtn").disabled=false;
+    const ext=mime.includes("mp4")?"mp4":"webm";
+    const blob=new Blob(chunks,{type:mime});
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);
+    a.download="dilse60-love-you."+ext;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    status.textContent="Done — your video is downloading. Send it to them ♡";
+  };
+  rec.start(250);
+  play(()=>setTimeout(()=>{try{rec.stop();}catch(e){}},450));
+});
+
+/* ---------- share ---------- */
+$("shareBtn").addEventListener("click",async()=>{
+  const status=$("status");
+  const data={title:"DilSe60 — Love in 60 Languages",
+    text:"Turn their photo into 'I love you' in 60 languages ♡",
+    url:location.href};
+  try{
+    if(navigator.share){ await navigator.share(data); }
+    else{
+      try{
+        await navigator.clipboard.writeText(location.href);
+        status.textContent="Link copied — paste it anywhere to share.";
+      }catch(e){
+        status.textContent="Copy this link to share: "+location.href;
+      }
+    }
+  }catch(e){ /* user closed the share sheet */ }
+});
+</script>
+</body>
+</html>
