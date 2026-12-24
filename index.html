@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>DilSe60 — I Love You in 60 Languages</title>
-<meta name="description" content="Turn their photo into 'I love you' written in 60 languages. Free, and your photo never leaves your phone.">
+<meta name="description" content="Turn their photo into 'I love you' written in 60 languages, then share the link. Free, no upload — a small copy of the photo travels inside the link itself.">
 <meta property="og:title" content="DilSe60 — Love in 60 Languages">
-<meta property="og:description" content="Turn their photo into 'I love you' in 60 languages — free, private, made on your phone.">
+<meta property="og:description" content="Turn their photo into 'I love you' in 60 languages and share the link — free, made on your phone.">
 <meta name="theme-color" content="#130b06">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>♥</text></svg>">
 <style>
@@ -94,8 +94,7 @@
     font-size:17px;cursor:pointer}
   #previewBtn:active{transform:scale(.96)}
   #previewBtn:disabled{opacity:.4;pointer-events:none}
-  #songName{color:var(--muted);font-size:13.5px;margin:2px 2px 16px;line-height:1.5;
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #songName{color:var(--muted);font-size:13.5px;margin:2px 2px 16px;line-height:1.5}
   #songName b{color:var(--cream);font-weight:600}
   .agree{display:flex;gap:11px;align-items:flex-start;font-size:14.5px;line-height:1.5;
     color:var(--cream);margin:0 0 18px;cursor:pointer;border-radius:12px;padding:6px}
@@ -108,6 +107,28 @@
   .ghost:active{transform:scale(.98)}
   #status{margin-top:13px;text-align:center;color:var(--muted);font-size:14px;
     min-height:20px;line-height:1.5}
+  .downloadlink{display:block;margin:14px auto 0;background:none;border:0;cursor:pointer;
+    color:var(--muted);font-size:14px;text-decoration:underline;text-underline-offset:4px}
+  .downloadlink:active{color:var(--cream)}
+  /* share-link panel: the photo travels inside the link itself */
+  #linkPanel{display:none;margin-top:14px;background:rgba(36,22,16,.85);
+    border:1px solid var(--line);border-radius:16px;padding:14px}
+  #linkPanel.show{display:block}
+  #linkPanel p{margin:0 0 10px;color:var(--muted);font-size:13.5px;line-height:1.55}
+  #linkPanel p b{color:var(--cream)}
+  #linkInput{width:100%;background:var(--input);border:1px solid #3d2817;
+    color:var(--cream);border-radius:12px;padding:12px;font-size:13px;outline:none}
+  .linkrow{display:flex;gap:10px;margin-top:10px}
+  .linkrow .ghost{text-align:center;text-decoration:none;display:block}
+  #landingNote{display:none;color:#ffb59b;font-size:14.5px;line-height:1.55;
+    margin:0 0 16px;background:rgba(255,110,70,.12);border:1px solid rgba(255,140,90,.4);
+    border-radius:14px;padding:12px 14px}
+  /* receiver view: portrait + replay + make your own only */
+  body.receiver .creator-only{display:none!important}
+  .receiver-only{display:none}
+  body.receiver .receiver-only{display:block}
+  body.receiver #anotherBtn{display:none}
+  #makeOwnBtn{margin-top:2px}
   .foot{margin-top:auto;padding:26px 20px 4px;text-align:center;color:#8a6c50;
     font-size:13px;line-height:1.7}
   .foot a{color:var(--gold);text-decoration:none}
@@ -140,10 +161,13 @@
     <div class="typezone" aria-hidden="true"><div><span id="typeText"></span><span id="typeCursor"></span></div></div>
     <h1>Turn their photo into<br>&ldquo;I love you&rdquo;</h1>
     <p class="sub">Thousands of them, in 60 languages, until they become the person
-      you love. Try it free with any photo, then send it as a video.</p>
+      you love. Try it free with any photo, then share the link — they open it
+      and touch the portrait themselves.</p>
+    <p id="landingNote"></p>
     <button class="peachbtn" id="chooseBtn">Choose a photo</button>
-    <p class="smallprint"><b>Free.</b> Your photo stays on your phone — it is never
-      uploaded, and nobody else can see it.</p>
+    <p class="smallprint"><b>Free.</b> Your photo is never uploaded to a server.
+      When you share, a small copy of the photo travels inside the link itself —
+      so only send it to people you trust.</p>
     <div class="foot">Made with love by <a href="https://www.instagram.com/tech.with.nitin" target="_blank" rel="noopener">@tech.with.nitin</a></div>
   </section>
 
@@ -162,35 +186,46 @@
   <section id="result" class="screen">
     <canvas id="cv" width="900" height="1080"></canvas>
     <div class="controls">
-      <div class="ctl-label">Words at the end</div>
-      <input id="endWords" type="text" maxlength="42" value="until it became you" aria-label="Words at the end">
-      <div class="seg" role="group" aria-label="Style">
+      <div class="ctl-label creator-only">Words at the end</div>
+      <input class="creator-only" id="endWords" type="text" maxlength="42" value="until it became you" aria-label="Words at the end">
+      <div class="seg creator-only" role="group" aria-label="Style">
         <button id="modeIvory" class="on">Warm ivory</button>
         <button id="modeColour">Full colour</button>
       </div>
-      <div class="ctl-label">Song</div>
-      <div class="songchips" id="songChips" role="group" aria-label="Song"></div>
-      <div class="songrow">
+      <div class="ctl-label creator-only">Song</div>
+      <div class="songchips creator-only" id="songChips" role="group" aria-label="Song"></div>
+      <div class="songrow creator-only">
         <button id="addSongBtn">&#9835; Add your song</button>
         <button id="previewBtn" aria-label="Play or pause song preview" aria-pressed="false">&#9654;</button>
       </div>
-      <div id="songName"></div>
-      <label class="agree" id="agreeRow">
+      <div id="songName" class="creator-only"></div>
+      <label class="agree creator-only" id="agreeRow">
         <input type="checkbox" id="agree">
         <span>I may use this photo, and I agree to the
           <a href="#" id="termsLink">Terms</a> and
           <a href="#" id="privacyLink">Privacy policy</a>.</span>
       </label>
-      <button class="peachbtn" id="downloadBtn">Download video · Free</button>
+      <button class="peachbtn creator-only" id="shareBtn">Share this link &#9829;</button>
+      <div id="linkPanel" class="creator-only">
+        <p><b>Your link is ready.</b> The photo is inside this link — whoever
+          opens it sees the portrait and can touch it. Anyone with the link
+          can see it, so send it only to them.</p>
+        <input id="linkInput" type="text" readonly aria-label="Your share link">
+        <div class="linkrow">
+          <button class="ghost" id="copyLinkBtn">Copy link</button>
+          <a class="ghost" id="waLinkBtn" href="#" target="_blank" rel="noopener">WhatsApp</a>
+        </div>
+      </div>
+      <button class="peachbtn receiver-only" id="makeOwnBtn">Make your own — upload your photo</button>
       <div class="subrow">
         <button class="ghost" id="replayBtn">&#8635; Replay</button>
-        <button class="ghost" id="shareBtn">Share</button>
         <button class="ghost" id="anotherBtn">Make another</button>
       </div>
+      <button class="downloadlink creator-only" id="downloadBtn">or download as video</button>
       <div id="status"></div>
     </div>
     <div class="foot">DilSe60 · Made with love by <a href="https://www.instagram.com/tech.with.nitin" target="_blank" rel="noopener">@tech.with.nitin</a><br>
-      Your photo is processed only on your device.</div>
+      Your photo is never uploaded — a small copy travels inside the link itself.</div>
   </section>
 </div>
 
@@ -279,15 +314,19 @@ const LEGAL={
     <p>Please only use a photo you have the right to use — your own photo, or a
     photo of someone who would be happy for you to make this gift for them.
     Do not use DilSe60 to embarrass, harass or impersonate anyone.</p>
-    <p>The videos you create are yours to keep and share. DilSe60 is provided
-    as-is, without warranty.</p>`,
-  "Privacy policy":`<p><b>Your photo never leaves your phone.</b> DilSe60 runs
-    completely inside your browser: the photo you choose is processed on your
-    device and is never uploaded to any server. The same goes for any song
-    you add — it stays on your device too.</p>
+    <p>The links and videos you create are yours to keep and share. Anyone who
+    has your link can open it and see the photo inside it, so only send it to
+    people you trust. DilSe60 is provided as-is, without warranty.</p>`,
+  "Privacy policy":`<p><b>Your photo is never uploaded to a server.</b> DilSe60
+    runs completely inside your browser: the photo you choose is processed on
+    your device. When you tap "Share this link", a small copy of the photo is
+    placed <b>inside the link itself</b> — that is how the person you send it
+    to can see the portrait without any server. Anyone who has the link can
+    see that photo, so only send it to people you trust.</p>
     <p>We do not collect your photo, your name, or any personal information,
-    and there is no account to create. When you download the video, it is
-    created on your device too.</p>
+    and there is no account to create. A song you add from your phone cannot
+    travel in the link, so the person opening it hears a built-in track
+    instead. When you download the video, it is created on your device too.</p>
     <p>Questions? Message <a href="https://www.instagram.com/tech.with.nitin"
     target="_blank" rel="noopener" style="color:var(--gold)">@tech.with.nitin</a>
     on Instagram.</p>`
@@ -387,12 +426,24 @@ let layout=[];
 const mosaicCache={};
 let bigWords=null, mode="ivory";
 
+let savedCropRect=null;
+function cropSourceRect(){
+  const {w,h}=frameSize(), s=baseScale*zoom;
+  if(w>0&&h>0&&s>0) return {sx:-offX/s, sy:-offY/s, sw:w/s, sh:h/s};
+  return savedCropRect;   /* crop screen hidden at share time: use the saved rect */
+}
 function buildLayout(){
+  const r=cropSourceRect();
+  buildLayoutFrom((sx,SW,SH)=>sx.drawImage(img,r.sx,r.sy,r.sw,r.sh,0,0,SW,SH));
+}
+function buildLayoutFromImage(im){
+  buildLayoutFrom((sx,SW,SH)=>sx.drawImage(im,0,0,SW,SH));
+}
+function buildLayoutFrom(drawFn){
   const SW=500, SH=600;
   const sc=document.createElement("canvas"); sc.width=SW; sc.height=SH;
   const sx=sc.getContext("2d");
-  const {w,h}=frameSize(), s=baseScale*zoom;
-  sx.drawImage(img,-offX/s,-offY/s,w/s,h/s,0,0,SW,SH);
+  drawFn(sx,SW,SH);
   const px=sx.getImageData(0,0,SW,SH).data;
   const lum=new Float32Array(SW*SH), warm=new Float32Array(SW*SH);
   for(let i=0;i<SW*SH;i++){
@@ -717,15 +768,15 @@ function drawPortrait(t){
     if(hintAlpha>0.01)
       italicText(W/2,H-42,"touch and hold — every language is hiding there",27,hintAlpha*0.92);
   }
-  if(recording){
-    ctx.save();
-    ctx.font="700 25px -apple-system,'Segoe UI',Roboto,Arial,sans-serif";
-    ctx.textAlign="right"; ctx.textBaseline="alphabetic";
-    ctx.shadowColor="rgba(0,0,0,0.7)"; ctx.shadowBlur=10;
-    ctx.fillStyle="rgba(250,242,230,0.92)";
-    ctx.fillText("DilSe60 ♥",W-26,H-24);
-    ctx.restore();
-  }
+  /* small faded username watermark at the bottom of the portrait
+     (interactive, receiver view and the downloaded video) */
+  ctx.save();
+  ctx.font="600 20px -apple-system,'Segoe UI',Roboto,Arial,sans-serif";
+  ctx.textAlign="center"; ctx.textBaseline="alphabetic";
+  ctx.shadowColor="rgba(0,0,0,0.65)"; ctx.shadowBlur=8;
+  ctx.fillStyle=recording?"rgba(250,242,230,0.55)":"rgba(250,242,230,0.38)";
+  ctx.fillText("@tech.with.nitin",W/2,H-16);
+  ctx.restore();
 }
 
 /* ---------- playback / render loop ---------- */
@@ -1000,9 +1051,9 @@ function updateSongUI(){
   if(selectedSong.type==="builtin")
     nameEl.innerHTML="&#9835; <b>"+esc(selectedSong.name)+"</b> · built-in, free";
   else if(selectedSong.type==="file")
-    nameEl.innerHTML="&#9835; <b>"+esc(selectedSong.name)+"</b> · your song, stays on your phone";
+    nameEl.innerHTML="&#9835; <b>"+esc(selectedSong.name)+"</b> · your song stays on your phone — in a shared link they will hear Romantic Piano";
   else
-    nameEl.textContent="No song — your video will be silent.";
+    nameEl.textContent="No song — the shared link and video will be silent.";
   const pv=$("previewBtn");
   pv.disabled=selectedSong.type==="none";
   pv.innerHTML=songPlaying?"&#10074;&#10074;":"&#9654;";
@@ -1055,6 +1106,7 @@ $("songInput").addEventListener("change",async()=>{
 /* ---------- make / controls ---------- */
 $("useBtn").addEventListener("click",()=>{
   ensureAudio();               /* unlock audio inside the tap */
+  savedCropRect=cropSourceRect();
   $("making").classList.add("show");
   setTimeout(()=>{
     for(const k in mosaicCache) delete mosaicCache[k];
@@ -1068,7 +1120,21 @@ $("useBtn").addEventListener("click",()=>{
 });
 $("replayBtn").addEventListener("click",()=>{ if(!recording) play(); });
 $("anotherBtn").addEventListener("click",()=>{
-  stopLoop(); stopSong(); state="idle"; show("landing");
+  stopLoop(); stopSong(); state="idle";
+  document.body.classList.remove("receiver");
+  $("anotherBtn").textContent="Make another";
+  $("linkPanel").classList.remove("show");
+  if(location.hash) history.replaceState(null,"",location.pathname+location.search);
+  show("landing");
+});
+/* receiver: upload your own photo and share it onward */
+$("makeOwnBtn").addEventListener("click",()=>{
+  stopLoop(); stopSong(); state="idle";
+  document.body.classList.remove("receiver");
+  $("linkPanel").classList.remove("show");
+  if(location.hash) history.replaceState(null,"",location.pathname+location.search);
+  show("landing");
+  fileInput.click();
 });
 function setMode(m){
   mode=m;
@@ -1184,25 +1250,153 @@ $("downloadBtn").addEventListener("click",()=>{
   },REC_TOTAL);
 });
 
-/* ---------- share ---------- */
+/* ================================================================
+   Share link — the photo travels INSIDE the link.
+   No server, no account, no payment: a small copy of the cropped
+   photo is encoded into the URL hash, along with the ending words,
+   song choice and style. Whoever opens the link gets the portrait
+   and can finger-touch it themselves.
+   Hash format: #g=1.<i|c>.<songId|none>.<words b64url>.<photo b64url>
+   ================================================================ */
+const b64urlEncode=bytes=>{
+  let bin="";
+  for(let i=0;i<bytes.length;i+=0x8000)
+    bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));
+  return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+};
+const b64urlDecode=str=>{
+  const b64=str.replace(/-/g,"+").replace(/_/g,"/");
+  const bin=atob(b64+"=".repeat((4-b64.length%4)%4));
+  const bytes=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+  return bytes;
+};
+function encodePhotoForLink(){
+  const r=cropSourceRect();
+  const sizes=[[160,192],[140,168],[120,144],[100,120]];
+  let best=null;
+  for(const [w,h] of sizes){
+    const c=document.createElement("canvas"); c.width=w; c.height=h;
+    c.getContext("2d").drawImage(img,r.sx,r.sy,r.sw,r.sh,0,0,w,h);
+    let url=c.toDataURL("image/webp",0.5), format="webp";
+    if(!url.startsWith("data:image/webp")){
+      url=c.toDataURL("image/jpeg",0.52); format="jpeg";
+    }
+    const bytes=b64urlDecode(url.split(",")[1].replace(/-/g,"+").replace(/_/g,"/"));
+    best={data:b64urlEncode(bytes),w,h,format,bytes:bytes.length};
+    if(best.data.length<=6600) break;   /* keep the whole link WhatsApp-friendly */
+  }
+  return best;
+}
+let lastShareLink="";
+function buildShareLink(){
+  const photo=encodePhotoForLink();
+  const words=($("endWords").value||"until it became you").trim()||"until it became you";
+  const songId=selectedSong.type==="builtin"?selectedSong.id
+              :selectedSong.type==="none"?"none":"piano"; /* own song can't travel */
+  const hash="#g=1."+(mode==="colour"?"c":"i")+"."+songId+"."+
+    b64urlEncode(new TextEncoder().encode(words))+"."+photo.data;
+  lastShareLink=location.href.split("#")[0]+hash;
+  return {link:lastShareLink,photo};
+}
 $("shareBtn").addEventListener("click",async()=>{
   const status=$("status");
+  if(!$("agree").checked){
+    $("agreeRow").classList.add("warn");
+    status.textContent="Please tick the box first — it confirms you may use this photo.";
+    $("agreeRow").scrollIntoView({behavior:"smooth",block:"center"});
+    return;
+  }
+  const {link}=buildShareLink();
+  $("linkInput").value=link;
+  $("waLinkBtn").href="https://wa.me/?text="+
+    encodeURIComponent("I made this for you ♡ Open it and touch the portrait: "+link);
+  $("linkPanel").classList.add("show");
+  const ownSongNote=selectedSong.type==="file"
+    ? " Your own song stays on your phone, so they will hear Romantic Piano." : "";
   const data={title:"DilSe60 — Love in 60 Languages",
-    text:"Turn their photo into 'I love you' in 60 languages ♡",
-    url:location.href};
-  try{
-    if(navigator.share){ await navigator.share(data); }
-    else{
-      try{
-        await navigator.clipboard.writeText(location.href);
-        status.textContent="Link copied — paste it anywhere to share.";
-      }catch(e){
-        status.textContent="Copy this link to share: "+location.href;
-      }
+    text:"I made this for you ♡ Open it and touch the portrait",
+    url:link};
+  if(navigator.share){
+    status.textContent="Send this link to them — the photo is inside it."+ownSongNote;
+    try{ await navigator.share(data); }
+    catch(e){ /* user closed the share sheet — link panel stays for copying */ }
+  }else{
+    try{
+      await navigator.clipboard.writeText(link);
+      status.textContent="Link copied — paste it to them on WhatsApp."+ownSongNote;
+    }catch(e){
+      status.textContent="Copy the link above and send it to them."+ownSongNote;
     }
-  }catch(e){ /* user closed the share sheet */ }
+  }
 });
-window.__dilse60={touch,LANGS,get state(){return state;}};
+$("copyLinkBtn").addEventListener("click",async()=>{
+  const status=$("status");
+  try{
+    await navigator.clipboard.writeText($("linkInput").value);
+    status.textContent="Link copied — paste it to them on WhatsApp.";
+  }catch(e){
+    $("linkInput").select();
+    status.textContent="Long-press the link above to copy it.";
+  }
+});
+
+/* ---------- receiver: open a shared link ---------- */
+function invalidLink(){
+  const note=$("landingNote");
+  note.textContent="That link looks incomplete, so the portrait could not open. "+
+    "Ask them to send the full link again — or make your own below ♡";
+  note.style.display="block";
+  show("landing");
+}
+function bootFromHash(){
+  if(!location.hash.startsWith("#g=")) return;
+  try{
+    const parts=location.hash.slice(3).split(".");
+    if(parts.length!==5||parts[0]!=="1") throw new Error("bad link");
+    const words=new TextDecoder().decode(b64urlDecode(parts[3]));
+    const bytes=b64urlDecode(parts[4]);
+    if(bytes.length<100) throw new Error("bad photo");
+    const mime=(bytes[0]===0x52&&bytes[1]===0x49)?"image/webp":"image/jpeg";
+    const url=URL.createObjectURL(new Blob([bytes],{type:mime}));
+    const im=new Image();
+    im.onload=()=>{
+      document.body.classList.add("receiver");
+      $("anotherBtn").textContent="Make your own";
+      $("endWords").value=words||"until it became you";
+      setMode(parts[1]==="c"?"colour":"ivory");
+      const track=TRACKS.find(t=>t.id===parts[2]);
+      selectedSong=parts[2]==="none"?{type:"none",name:"No song"}
+        :{type:"builtin",id:track?track.id:"piano",name:track?track.name:"Romantic Piano"};
+      updateSongUI();
+      for(const k in mosaicCache) delete mosaicCache[k];
+      buildLayoutFromImage(im);
+      renderMosaic(mode); renderMosaic("uniform"); renderBigWords();
+      show("result");
+      $("status").textContent="Someone made this for you ♡ Touch and hold the portrait — every language is hiding there.";
+      play();
+      /* browsers block sound until a tap: any tap starts the song */
+      document.addEventListener("pointerdown",function unlock(){
+        if(selectedSong.type!=="none"){
+          if(actx&&actx.state==="suspended") actx.resume();
+          if(!songPlaying) startSong(true);
+          if(actx&&actx.state==="running")
+            document.removeEventListener("pointerdown",unlock);
+        }
+      });
+    };
+    im.onerror=invalidLink;
+    im.src=url;
+  }catch(e){
+    invalidLink();
+  }
+}
+bootFromHash();
+window.__dilse60={touch,LANGS,buildShareLink,
+  get state(){return state;},
+  get lastLink(){return lastShareLink;},
+  get songPlaying(){return songPlaying;},
+  get audioState(){return actx?actx.state:"none";}};
 </script>
 </body>
 </html>
