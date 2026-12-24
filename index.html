@@ -525,6 +525,16 @@ function renderBigWords(){
    ================================================================ */
 const cv=$("cv"), ctx=cv.getContext("2d");
 const W=900, H=1080, DUR=6.8;
+/* downloaded video: opening animation + automatic cursor tour
+   (eyes -> lips -> earring, language pills + reddish glow) + ending,
+   so the video itself shows the touch experience */
+const TOUR_STOPS=[
+  {at:0.9, hold:1.0, x:0.405, y:0.375, lang:"Icelandic"},
+  {at:2.5, hold:1.0, x:0.595, y:0.375, lang:"Filipino"},
+  {at:4.1, hold:1.0, x:0.50,  y:0.515, lang:"Persian"},
+  {at:5.7, hold:1.0, x:0.685, y:0.44,  lang:"Marathi"}
+];
+const TOUR=7.6, REC_TOTAL=DUR+TOUR+0.9;
 let state="idle", playStart=0, rafId=null, onAnimEnd=null, recording=false;
 let hintAlpha=0, touchedOnce=false;
 
@@ -588,11 +598,61 @@ function italicText(x,y,text,size,alpha,align="center"){
   ctx.restore();
 }
 
+/* automatic cursor tour for the downloaded video: the ring glides
+   to each stop, zooms in, reddish glow + language pill appear */
+function applyTour(tt){
+  /* keyframes: [time, scale, cx, cy, glowAlpha, label] */
+  const keys=[[0,1,0.5,0.5,0,null]];
+  for(const s of TOUR_STOPS){
+    keys.push([s.at,1.95,s.x,s.y,1,s.lang]);
+    keys.push([s.at+s.hold,1.95,s.x,s.y,1,s.lang]);
+  }
+  keys.push([TOUR,1,0.5,0.5,0,null]);
+  let a=keys[0], b=keys[keys.length-1];
+  for(let i=0;i<keys.length-1;i++)
+    if(tt>=keys[i][0]&&tt<=keys[i+1][0]){a=keys[i];b=keys[i+1];break;}
+  const span=Math.max(0.0001,b[0]-a[0]);
+  const k=ease((tt-a[0])/span);
+  cam.scale=lerp(a[1],b[1],k);
+  const half=0.5/cam.scale;
+  cam.cx=clamp(lerp(a[2],b[2],k),half,1-half);
+  cam.cy=clamp(lerp(a[3],b[3],k),half,1-half);
+  const px=lerp(a[2],b[2],k), py=lerp(a[3],b[3],k);
+  touch.x=(px-(cam.cx-half))*cam.scale*W;
+  touch.y=(py-(cam.cy-half))*cam.scale*H;
+  touch.alpha=lerp(a[4],b[4],k);
+  touch.label=(k<0.5?a[5]:b[5])||a[5]||b[5];
+}
 function drawPortrait(t){
   ctx.fillStyle="#0d0704"; ctx.fillRect(0,0,W,H);
   const endWords=($("endWords").value||"until it became you").trim()||"until it became you";
 
-  if(state==="playing"||recording){
+  if(recording&&t>=DUR){
+    /* ---- auto cursor tour, then ending ---- */
+    const tt=t-DUR;
+    if(tt<=TOUR) applyTour(tt);
+    else{ cam.scale=1; cam.cx=0.5; cam.cy=0.5; touch.alpha=0; }
+    drawMosaic(renderMosaic(mode),cam.scale,cam.cx,cam.cy,1,0.9);
+    const fx=(0.5-(cam.cx-0.5/cam.scale))*cam.scale*W;
+    const fy=(0.36-(cam.cy-0.5/cam.scale))*cam.scale*H;
+    radialGlow(clamp(fx,-200,W+200),clamp(fy,-200,H+200),460*cam.scale,"255,247,236",0.10);
+    /* ending words: visible at tour start, gone while zoomed, back at the end */
+    const endA=tt<=TOUR ? clamp(1-(cam.scale-1)/0.35)
+                        : seg(tt,TOUR+0.05,TOUR+0.55);
+    italicText(W/2,60,endWords,42,endA);
+    if(touch.alpha>0.01){
+      radialGlow(touch.x,touch.y,250,"255,92,58",0.55*touch.alpha);
+      radialGlow(touch.x,touch.y,120,"255,190,140",0.32*touch.alpha);
+      ctx.save();
+      ctx.globalAlpha=touch.alpha;
+      ctx.strokeStyle="rgba(255,252,248,0.9)"; ctx.lineWidth=2.4;
+      ctx.beginPath(); ctx.arc(touch.x,touch.y,17,0,6.284); ctx.stroke();
+      ctx.fillStyle="rgba(255,252,248,0.95)";
+      ctx.beginPath(); ctx.arc(touch.x,touch.y,5,0,6.284); ctx.fill();
+      ctx.restore();
+      if(touch.label) pill(touch.x,touch.y-96,touch.label,touch.alpha);
+    }
+  }else if(state==="playing"||recording){
     /* ---- opening animation ---- */
     const faceA=seg(t,2.4,5.2);
     const scale=lerp(1.30,1.0,seg(t,1.6,5.4));
@@ -664,17 +724,18 @@ function drawPortrait(t){
 
 /* ---------- playback / render loop ---------- */
 function stopLoop(){ if(rafId) cancelAnimationFrame(rafId); rafId=null; }
-function play(onEnd){
+function play(onEnd,total){
   stopLoop();
   state="playing"; onAnimEnd=onEnd||null;
+  const totalDur=total||DUR;
   if(selectedSong.type!=="none") startSong(true);
   cam.scale=1; cam.cx=0.5; cam.cy=0.5;
   cam.tScale=1; cam.tCx=0.5; cam.tCy=0.5;
-  touch.active=false; touch.alpha=0; hintAlpha=0;
+  touch.active=false; touch.alpha=0; touch.label=null; hintAlpha=0;
   playStart=performance.now();
   const step=now=>{
     const t=(now-playStart)/1000;
-    if(t>=DUR){
+    if(t>=totalDur){
       state="interactive";
       drawPortrait(DUR);
       startIdleLoop();
@@ -992,6 +1053,46 @@ $("agree").addEventListener("change",()=>{
 });
 
 /* ---------- download video (records the animation, no terminal) ---------- */
+/* Chrome's MediaRecorder writes fragmented MP4 with mvhd/tkhd/mdhd
+   duration = 0, so phone galleries show a wrong (e.g. 3s) duration.
+   Patch the real duration into those boxes in place before saving. */
+async function patchMp4Duration(blob,seconds){
+  try{
+    const buf=await blob.arrayBuffer();
+    const dv=new DataView(buf), u8=new Uint8Array(buf);
+    const typeAt=o=>String.fromCharCode(u8[o],u8[o+1],u8[o+2],u8[o+3]);
+    let movieTimescale=1000;
+    const writeDur=(off,ver,units)=>{
+      if(ver===1){ if(dv.setBigUint64) dv.setBigUint64(off,BigInt(Math.round(units))); }
+      else dv.setUint32(off,Math.round(units));
+    };
+    const walk=(start,end)=>{
+      let off=start;
+      while(off+8<=end){
+        let size=dv.getUint32(off); const typ=typeAt(off+4); let hdr=8;
+        if(size===1){ size=Number(dv.getBigUint64(off+8)); hdr=16; }
+        else if(size===0) size=end-off;
+        if(size<8||off+size>end+8) break;
+        const body=off+hdr, ver=u8[body];
+        if(typ==="mvhd"||typ==="mdhd"){
+          const tsOff=body+(ver===1?20:12), durOff=body+(ver===1?24:16);
+          const ts=dv.getUint32(tsOff);
+          if(typ==="mvhd"&&ts) movieTimescale=ts;
+          if(ts) writeDur(durOff,ver,seconds*ts);
+        }else if(typ==="tkhd"){
+          const durOff=body+(ver===1?28:20);
+          writeDur(durOff,ver,seconds*movieTimescale);
+        }
+        if(["moov","trak","mdia","mvex"].includes(typ)) walk(body,off+size);
+        off+=size;
+      }
+    };
+    walk(0,buf.byteLength);
+    return new Blob([buf],{type:"video/mp4"});
+  }catch(e){
+    return blob;   /* never block the download on the patch */
+  }
+}
 $("downloadBtn").addEventListener("click",()=>{
   if(recording) return;
   const status=$("status");
@@ -1018,7 +1119,7 @@ $("downloadBtn").addEventListener("click",()=>{
   }
   recording=true;
   $("downloadBtn").disabled=true;
-  status.textContent="Recording your video — watch it play once…";
+  status.textContent="Recording your video — about 15 seconds, keep this page open…";
   window.scrollTo({top:0,behavior:"smooth"});
   const vStream=cv.captureStream(30);
   let stream=vStream;
@@ -1029,12 +1130,15 @@ $("downloadBtn").addEventListener("click",()=>{
   const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:9000000,
                                       audioBitsPerSecond:192000});
   const chunks=[];
+  let recStartedAt=0;
   rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
-  rec.onstop=()=>{
+  rec.onstop=async()=>{
+    const elapsed=(performance.now()-recStartedAt)/1000;
     recording=false;
     $("downloadBtn").disabled=false;
     const ext=mime.includes("mp4")?"mp4":"webm";
-    const blob=new Blob(chunks,{type:mime});
+    let blob=new Blob(chunks,{type:mime});
+    if(ext==="mp4") blob=await patchMp4Duration(blob,elapsed);
     const a=document.createElement("a");
     a.href=URL.createObjectURL(blob);
     a.download="dilse60-love-you."+ext;
@@ -1042,8 +1146,12 @@ $("downloadBtn").addEventListener("click",()=>{
     setTimeout(()=>URL.revokeObjectURL(a.href),4000);
     status.textContent="Done — your video is downloading. Send it to them ♡";
   };
-  rec.start(250);
-  play(()=>setTimeout(()=>{try{rec.stop();}catch(e){}},450));
+  recStartedAt=performance.now();
+  rec.start(200);
+  play(()=>{
+    try{rec.requestData();}catch(e){}
+    setTimeout(()=>{try{rec.stop();}catch(e){}},350);
+  },REC_TOTAL);
 });
 
 /* ---------- share ---------- */
