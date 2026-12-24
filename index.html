@@ -540,7 +540,8 @@ let hintAlpha=0, touchedOnce=false;
 
 /* touch camera: zoom into the touched area, smooth lerp */
 const cam={scale:1,cx:0.5,cy:0.5,tScale:1,tCx:0.5,tCy:0.5};
-const touch={active:false,x:W/2,y:H*0.42,alpha:0,lang:1};
+const touch={active:false,x:W/2,y:H*0.42,alpha:0,lang:1,prevLang:1,fade:1,
+  pillX:W/2,pillY:H*0.42-96,lastX:W/2,lastY:H*0.42,travel:0};
 
 function camBox(scale,cx,cy){
   const cw=MW/scale, ch=MH/scale;
@@ -706,7 +707,12 @@ function drawPortrait(t){
       ctx.strokeStyle="rgba(255,252,248,0.75)"; ctx.lineWidth=2.2;
       ctx.beginPath(); ctx.arc(touch.x,touch.y,17,0,6.284); ctx.stroke();
       ctx.restore();
-      pill(touch.x,touch.y-96,LANGS[touch.lang%LANGS.length][0],touch.alpha);
+      /* language pill crossfades — always a language showing, never a gap */
+      if(touch.fade<1&&touch.prevLang!==touch.lang)
+        pill(touch.pillX,touch.pillY+10*touch.fade,
+             LANGS[touch.prevLang%LANGS.length][0],touch.alpha*(1-touch.fade));
+      pill(touch.pillX,touch.pillY-10*(1-touch.fade),
+           LANGS[touch.lang%LANGS.length][0],touch.alpha*touch.fade);
     }
     if(hintAlpha>0.01)
       italicText(W/2,H-42,"touch and hold — every language is hiding there",27,hintAlpha*0.92);
@@ -749,8 +755,13 @@ function play(onEnd,total){
 }
 function startIdleLoop(){
   stopLoop();
+  let lastT=performance.now();
   const step=()=>{
     if(state!=="interactive") return;
+    const now=performance.now(), dt=Math.min(0.05,(now-lastT)/1000); lastT=now;
+    touch.fade=clamp(touch.fade+dt/0.18);
+    touch.pillX+=(touch.x-touch.pillX)*0.35;
+    touch.pillY+=((touch.y-96)-touch.pillY)*0.35;
     /* smooth camera + glow follow */
     cam.scale+=(cam.tScale-cam.scale)*0.13;
     cam.cx+=(cam.tCx-cam.cx)*0.16;
@@ -779,20 +790,39 @@ function touchTo(e){
   cam.tScale=2.35;
   cam.tCx=clamp(mx,half,1-half);
   cam.tCy=clamp(my,half,1-half);
-  /* language changes as the finger travels across the face */
+  /* language flows continuously as the finger travels — a new
+     language every short stretch of movement, crossfading into the
+     next, so there are no dead zones and no blank gaps */
+  const dist=Math.hypot(x-touch.lastX,y-touch.lastY);
+  touch.lastX=x; touch.lastY=y;
+  touch.travel+=dist;
+  while(touch.travel>=42){
+    touch.travel-=42;
+    touch.prevLang=touch.lang;
+    touch.lang=(touch.lang+1)%LANGS.length;
+    touch.fade=0;
+  }
+}
+function seedTouch(e){
+  const [x,y]=canvasPos(e);
+  touch.lastX=x; touch.lastY=y; touch.travel=0;
+  touch.pillX=x; touch.pillY=y-96;
+  const mx=cam.cx+(x/W-0.5)/cam.scale, my=cam.cy+(y/H-0.5)/cam.scale;
   const cellX=Math.floor(clamp(mx)*6), cellY=Math.floor(clamp(my)*7);
   touch.lang=Math.abs(cellX*11+cellY*17)%LANGS.length;
+  touch.prevLang=touch.lang; touch.fade=1;
 }
 cv.addEventListener("pointerdown",e=>{
   if(state!=="interactive") return;
   cv.setPointerCapture(e.pointerId);
   touch.active=true; touchedOnce=true;
+  seedTouch(e);
   touchTo(e);
 });
 cv.addEventListener("pointermove",e=>{
   if(state!=="interactive") return;
   if(touch.active) touchTo(e);
-  else if(e.pointerType==="mouse"){ touch.active=true; touchedOnce=true; touchTo(e); }
+  else if(e.pointerType==="mouse"){ touch.active=true; touchedOnce=true; seedTouch(e); touchTo(e); }
 });
 const touchEnd=()=>{
   touch.active=false;
@@ -1172,6 +1202,7 @@ $("shareBtn").addEventListener("click",async()=>{
     }
   }catch(e){ /* user closed the share sheet */ }
 });
+window.__dilse60={touch,LANGS,get state(){return state;}};
 </script>
 </body>
 </html>
