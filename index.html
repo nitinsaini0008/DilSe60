@@ -317,16 +317,16 @@ const LEGAL={
     <p>The links and videos you create are yours to keep and share. Anyone who
     has your link can open it and see the photo inside it, so only send it to
     people you trust. DilSe60 is provided as-is, without warranty.</p>`,
-  "Privacy policy":`<p><b>Your photo is never uploaded to a server.</b> DilSe60
-    runs completely inside your browser: the photo you choose is processed on
-    your device. When you tap "Share this link", a small copy of the photo is
-    placed <b>inside the link itself</b> — that is how the person you send it
-    to can see the portrait without any server. Anyone who has the link can
-    see that photo, so only send it to people you trust.</p>
-    <p>We do not collect your photo, your name, or any personal information,
-    and there is no account to create. A song you add from your phone cannot
-    travel in the link, so the person opening it hears a built-in track
-    instead. When you download the video, it is created on your device too.</p>
+  "Privacy policy":`<p>DilSe60 runs inside your browser: the photo you choose
+    is processed on your device. When you tap "Share this link", a small copy
+    of the cropped photo is saved on our server so your link stays short —
+    that is how the person you send it to can see the portrait. The link is
+    unguessable, anyone who has it can see the photo, and the copy is deleted
+    automatically after 90 days. Only send it to people you trust.</p>
+    <p>We do not collect your name or any personal information, and there is
+    no account to create. A song you add from your phone cannot travel in the
+    link, so the person opening it hears a built-in track instead. When you
+    download the video, it is created on your device.</p>
     <p>Questions? Message <a href="https://www.instagram.com/tech.with.nitin"
     target="_blank" rel="noopener" style="color:var(--gold)">@tech.with.nitin</a>
     on Instagram.</p>`
@@ -1307,7 +1307,24 @@ $("shareBtn").addEventListener("click",async()=>{
     $("agreeRow").scrollIntoView({behavior:"smooth",block:"center"});
     return;
   }
-  const {link}=buildShareLink();
+  status.textContent="Making your link…";
+  let link=null;
+  try{
+    const r=cropSourceRect();
+    const c=document.createElement("canvas"); c.width=480; c.height=576;
+    c.getContext("2d").drawImage(img,r.sx,r.sy,r.sw,r.sh,0,0,480,576);
+    let photo=c.toDataURL("image/webp",0.72);
+    if(!photo.startsWith("data:image/webp")) photo=c.toDataURL("image/jpeg",0.75);
+    const words=($("endWords").value||"until it became you").trim()||"until it became you";
+    const songId=selectedSong.type==="builtin"?selectedSong.id
+                :selectedSong.type==="none"?"none":"piano";
+    const res=await fetch("https://dilse60-api.dilse60.workers.dev/create",{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({photo,endWords:words,mode,song:songId})});
+    if(res.ok){ const j=await res.json(); if(j.url) link=j.url; }
+  }catch(e){ /* offline/server down: fall back to photo-in-link below */ }
+  if(!link) link=buildShareLink().link;
+  lastShareLink=link;
   $("linkInput").value=link;
   $("waLinkBtn").href="https://wa.me/?text="+
     encodeURIComponent("I made this for you ♡ Open it and touch the portrait: "+link);
@@ -1318,7 +1335,7 @@ $("shareBtn").addEventListener("click",async()=>{
     text:"I made this for you ♡ Open it and touch the portrait",
     url:link};
   if(navigator.share){
-    status.textContent="Send this link to them — the photo is inside it."+ownSongNote;
+    status.textContent="Send this link to them ♡"+ownSongNote;
     try{ await navigator.share(data); }
     catch(e){ /* user closed the share sheet — link panel stays for copying */ }
   }else{
@@ -1349,8 +1366,44 @@ function invalidLink(){
   note.style.display="block";
   show("landing");
 }
-function bootFromHash(){
+async function bootFromHash(){
   if(!location.hash.startsWith("#g=")) return;
+  const shortId=location.hash.slice(3);
+  if(/^[A-Za-z0-9]{16}$/.test(shortId)){
+    try{
+      const res=await fetch("https://dilse60-api.dilse60.workers.dev/gift/"+shortId);
+      if(!res.ok) throw new Error("gone");
+      const g=await res.json();
+      const im=new Image();
+      im.onload=()=>{
+        document.body.classList.add("receiver");
+        $("anotherBtn").textContent="Make your own";
+        $("endWords").value=g.endWords||"until it became you";
+        setMode(g.mode==="colour"?"colour":"ivory");
+        const track=TRACKS.find(t=>t.id===g.song);
+        selectedSong=g.song==="none"?{type:"none",name:"No song"}
+          :{type:"builtin",id:track?track.id:"piano",name:track?track.name:"Romantic Piano"};
+        updateSongUI();
+        for(const k in mosaicCache) delete mosaicCache[k];
+        buildLayoutFromImage(im);
+        renderMosaic(mode); renderMosaic("uniform"); renderBigWords();
+        show("result");
+        $("status").textContent="Someone made this for you ♡ Touch and hold the portrait — every language is hiding there.";
+        play();
+        document.addEventListener("pointerdown",function unlock(){
+          if(selectedSong.type!=="none"){
+            if(actx&&actx.state==="suspended") actx.resume();
+            if(!songPlaying) startSong(true);
+            if(actx&&actx.state==="running")
+              document.removeEventListener("pointerdown",unlock);
+          }
+        });
+      };
+      im.onerror=invalidLink;
+      im.src=g.photo;
+    }catch(e){ invalidLink(); }
+    return;
+  }
   try{
     const parts=location.hash.slice(3).split(".");
     if(parts.length!==5||parts[0]!=="1") throw new Error("bad link");
