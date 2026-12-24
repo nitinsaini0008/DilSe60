@@ -11,6 +11,8 @@ to send to them.
 - Your photo stays on your phone — everything is processed on your
   device, nothing is uploaded
 - Warm ivory or full colour, your own ending words
+- Pick a built-in romantic song, or add your own favourite song —
+  it plays with the animation and is included in the downloaded video
 
 Made with love by Nitin Kumar Saini —
 [@tech.with.nitin](https://www.instagram.com/tech.with.nitin)

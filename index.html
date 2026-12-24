@@ -77,6 +77,26 @@
   .seg button{flex:1;appearance:none;border:0;background:transparent;color:var(--muted);
     font-size:15.5px;font-weight:600;padding:13px 6px;border-radius:999px;cursor:pointer}
   .seg button.on{background:#fff7ec;color:#1c110a}
+  .songchips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+  .songchip{appearance:none;border:1px solid var(--line);background:rgba(36,22,16,.85);
+    color:var(--muted);font-size:14px;font-weight:600;padding:10px 15px;
+    border-radius:999px;cursor:pointer}
+  .songchip.on{background:#fff7ec;color:#1c110a;border-color:#fff7ec}
+  .songchip:active{transform:scale(.97)}
+  .songrow{display:flex;gap:10px;align-items:center;margin-bottom:6px}
+  #addSongBtn{flex:1;appearance:none;border:1px dashed var(--gold);
+    background:rgba(232,184,120,.08);color:var(--gold);font-size:15px;
+    font-weight:700;padding:13px 10px;border-radius:999px;cursor:pointer}
+  #addSongBtn.on{background:#fff7ec;color:#1c110a;border:1px solid #fff7ec}
+  #addSongBtn:active{transform:scale(.98)}
+  #previewBtn{flex:none;width:52px;height:52px;border-radius:50%;appearance:none;
+    border:1px solid var(--line);background:rgba(36,22,16,.85);color:var(--cream);
+    font-size:17px;cursor:pointer}
+  #previewBtn:active{transform:scale(.96)}
+  #previewBtn:disabled{opacity:.4;pointer-events:none}
+  #songName{color:var(--muted);font-size:13.5px;margin:2px 2px 16px;line-height:1.5;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #songName b{color:var(--cream);font-weight:600}
   .agree{display:flex;gap:11px;align-items:flex-start;font-size:14.5px;line-height:1.5;
     color:var(--cream);margin:0 0 18px;cursor:pointer;border-radius:12px;padding:6px}
   .agree.warn{background:rgba(255,110,70,.14);outline:1px solid rgba(255,140,90,.55)}
@@ -148,6 +168,13 @@
         <button id="modeIvory" class="on">Warm ivory</button>
         <button id="modeColour">Full colour</button>
       </div>
+      <div class="ctl-label">Song</div>
+      <div class="songchips" id="songChips" role="group" aria-label="Song"></div>
+      <div class="songrow">
+        <button id="addSongBtn">&#9835; Add your song</button>
+        <button id="previewBtn" aria-label="Play or pause song preview" aria-pressed="false">&#9654;</button>
+      </div>
+      <div id="songName"></div>
       <label class="agree" id="agreeRow">
         <input type="checkbox" id="agree">
         <span>I may use this photo, and I agree to the
@@ -178,6 +205,7 @@
 
 <div id="making"><div class="heart">♥</div><p>writing it in 60 languages&hellip;</p></div>
 <input type="file" id="fileInput" accept="image/*" hidden>
+<input type="file" id="songInput" accept="audio/*" hidden>
 
 <script>
 "use strict";
@@ -255,7 +283,8 @@ const LEGAL={
     as-is, without warranty.</p>`,
   "Privacy policy":`<p><b>Your photo never leaves your phone.</b> DilSe60 runs
     completely inside your browser: the photo you choose is processed on your
-    device and is never uploaded to any server.</p>
+    device and is never uploaded to any server. The same goes for any song
+    you add — it stays on your device too.</p>
     <p>We do not collect your photo, your name, or any personal information,
     and there is no account to create. When you download the video, it is
     created on your device too.</p>
@@ -638,6 +667,7 @@ function stopLoop(){ if(rafId) cancelAnimationFrame(rafId); rafId=null; }
 function play(onEnd){
   stopLoop();
   state="playing"; onAnimEnd=onEnd||null;
+  if(selectedSong.type!=="none") startSong(true);
   cam.scale=1; cam.cx=0.5; cam.cy=0.5;
   cam.tScale=1; cam.tCx=0.5; cam.tCy=0.5;
   touch.active=false; touch.alpha=0; hintAlpha=0;
@@ -711,8 +741,229 @@ cv.addEventListener("pointerup",touchEnd);
 cv.addEventListener("pointercancel",touchEnd);
 cv.addEventListener("pointerleave",touchEnd);
 
+/* ================================================================
+   Songs — built-in tracks are generated live with WebAudio
+   (original chord progressions, no audio files, no copyright),
+   or the visitor adds their own song from their phone.
+   Everything stays on the device.
+   ================================================================ */
+const TRACKS=[
+  {id:"piano",name:"Romantic Piano",kind:"piano",bpm:72,
+   chords:[[60,64,67,71],[59,62,67,71],[57,60,64,67],[57,60,64,65]],
+   bass:[48,47,45,41],
+   melody:{0:76,6:74,10:72,16:74,22:71,26:67,32:72,38:76,42:69,48:72,54:69,58:65}},
+  {id:"guitar",name:"Soft Guitar",kind:"guitar",bpm:76,
+   chords:[[55,59,62,67],[54,57,62,66],[52,55,59,62],[55,60,62,64]],
+   bass:[43,42,40,48],
+   melody:{4:71,12:67,20:69,28:66,36:67,44:64,52:67,60:64}},
+  {id:"strings",name:"Dreamy Strings",kind:"strings",bpm:66,
+   chords:[[53,57,60,64],[52,55,60,64],[50,53,57,60],[46,50,53,57]],
+   bass:[41,40,38,46],
+   melody:{0:69,8:72,16:71,24:67,32:69,40:65,48:69,56:65}},
+  {id:"bells",name:"Midnight Bells",kind:"bells",bpm:68,
+   chords:[[57,60,64,69],[53,57,60,65],[60,64,67,72],[55,59,62,67]],
+   bass:[45,41,48,43],
+   melody:{0:76,8:72,16:77,24:72,32:79,40:76,48:74,56:71}}
+];
+let actx=null, masterGain=null, songBus=null, streamDest=null;
+let selectedSong={type:"builtin",id:"piano",name:"Romantic Piano"};
+let userSong=null;                       /* {name, buffer} */
+let songPlaying=false, schedTimer=null, nextStepTime=0, currentStep=0;
+let fileSource=null, fileStartedAt=0, fileOffset=0;
+
+function ensureAudio(){
+  if(actx) { if(actx.state==="suspended") actx.resume(); return actx; }
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC) return null;
+  actx=new AC();
+  masterGain=actx.createGain(); masterGain.gain.value=0.9;
+  masterGain.connect(actx.destination);
+  streamDest=actx.createMediaStreamDestination();
+  masterGain.connect(streamDest);        /* so recordings carry the song */
+  songBus=actx.createGain(); songBus.gain.value=0.85;
+  songBus.connect(masterGain);
+  /* gentle generated reverb */
+  const len=Math.floor(actx.sampleRate*2.2);
+  const impulse=actx.createBuffer(2,len,actx.sampleRate);
+  for(let ch=0;ch<2;ch++){
+    const d=impulse.getChannelData(ch);
+    for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6);
+  }
+  const verb=actx.createConvolver(); verb.buffer=impulse;
+  const verbGain=actx.createGain(); verbGain.gain.value=0.32;
+  songBus.connect(verb); verb.connect(verbGain); verbGain.connect(masterGain);
+  return actx;
+}
+const mfreq=m=>440*Math.pow(2,(m-69)/12);
+function tone(midi,time,dur,opt){
+  const o=actx.createOscillator(), g=actx.createGain(), f=actx.createBiquadFilter();
+  o.type=opt.wave; o.frequency.value=mfreq(midi);
+  if(opt.detune) o.detune.value=opt.detune;
+  f.type="lowpass"; f.frequency.value=opt.filter||3200; f.Q.value=0.4;
+  const a=opt.attack||0.008;
+  g.gain.setValueAtTime(0.0001,time);
+  g.gain.exponentialRampToValueAtTime(opt.gain,time+a);
+  g.gain.exponentialRampToValueAtTime(0.0001,time+dur);
+  o.connect(f); f.connect(g); g.connect(songBus);
+  o.start(time); o.stop(time+dur+0.05);
+  if(opt.harmonic){
+    const h=actx.createOscillator(), hg=actx.createGain();
+    h.type="sine"; h.frequency.value=mfreq(midi)*(opt.harmonicRatio||2);
+    hg.gain.setValueAtTime(0.0001,time);
+    hg.gain.exponentialRampToValueAtTime(opt.gain*opt.harmonic,time+a);
+    hg.gain.exponentialRampToValueAtTime(0.0001,time+dur*0.55);
+    h.connect(hg); hg.connect(songBus);
+    h.start(time); h.stop(time+dur*0.55+0.05);
+  }
+}
+function scheduleStep(track,step,time){
+  const bar=Math.floor(step/16)%4, s=step%16, chord=track.chords[bar];
+  const stepDur=60/track.bpm/4, barDur=stepDur*16;
+  if(s===0) tone(track.bass[bar],time,barDur*0.95,
+    {wave:"sine",gain:0.20,attack:0.02,filter:700,harmonic:0.25});
+  if(track.kind==="strings"&&s===0){
+    for(const m of chord) for(const det of [-6,6])
+      tone(m,time,barDur*1.05,{wave:"sawtooth",gain:0.028,attack:0.9,filter:950,detune:det});
+  }
+  if(s%2===0){
+    const pat=[0,1,2,3,2,3,1,2], n=chord[pat[(s/2)%8]%chord.length];
+    if(track.kind==="piano")
+      tone(n+12,time,1.5,{wave:"triangle",gain:0.11,filter:3400,harmonic:0.35});
+    else if(track.kind==="guitar")
+      tone(n+12,time,0.85,{wave:"triangle",gain:0.13,attack:0.004,filter:2100,harmonic:0.18});
+    else if(track.kind==="bells")
+      tone(n+12,time,2.0,{wave:"sine",gain:0.085,filter:4200,harmonic:0.22,harmonicRatio:2.99});
+  }
+  const mel=track.melody[step%64];
+  if(mel){
+    if(track.kind==="strings")
+      tone(mel,time,2.4,{wave:"sine",gain:0.10,attack:0.25,filter:2600,harmonic:0.2});
+    else if(track.kind==="guitar")
+      tone(mel,time,1.1,{wave:"triangle",gain:0.10,attack:0.004,filter:2300,harmonic:0.15});
+    else if(track.kind==="bells")
+      tone(mel,time,2.4,{wave:"sine",gain:0.07,filter:4200,harmonic:0.2,harmonicRatio:2.99});
+    else
+      tone(mel,time,1.9,{wave:"triangle",gain:0.13,filter:3400,harmonic:0.3});
+  }
+}
+function scheduler(){
+  const track=TRACKS.find(t=>t.id===selectedSong.id);
+  if(!track) return;
+  const stepDur=60/track.bpm/4;
+  while(nextStepTime<actx.currentTime+0.14){
+    scheduleStep(track,currentStep,nextStepTime);
+    nextStepTime+=stepDur; currentStep++;
+  }
+}
+function stopNodes(){
+  if(schedTimer){clearInterval(schedTimer);schedTimer=null;}
+  if(fileSource){try{fileSource.stop();}catch(e){} fileSource=null;}
+}
+function fadeMaster(to,secs){
+  if(!actx) return;
+  const now=actx.currentTime;
+  masterGain.gain.cancelScheduledValues(now);
+  masterGain.gain.setValueAtTime(Math.max(masterGain.gain.value,0.0001),now);
+  masterGain.gain.exponentialRampToValueAtTime(Math.max(to,0.0001),now+secs);
+}
+function startSong(fromStart){
+  if(selectedSong.type==="none"||!ensureAudio()) return;
+  actx.resume();
+  stopNodes();
+  if(fromStart){currentStep=0;fileOffset=0;}
+  fadeMaster(0.9,0.7);
+  if(selectedSong.type==="builtin"){
+    nextStepTime=actx.currentTime+0.06;
+    scheduler();
+    schedTimer=setInterval(scheduler,25);
+  }else if(selectedSong.type==="file"&&userSong){
+    fileSource=actx.createBufferSource();
+    fileSource.buffer=userSong.buffer; fileSource.loop=true;
+    fileSource.connect(songBus);
+    const off=fileOffset%userSong.buffer.duration;
+    fileSource.start(0,off);
+    fileStartedAt=actx.currentTime-off;
+  }
+  songPlaying=true; updateSongUI();
+}
+function pauseSong(){
+  if(!songPlaying) return;
+  if(selectedSong.type==="file"&&userSong&&fileSource)
+    fileOffset=(actx.currentTime-fileStartedAt)%userSong.buffer.duration;
+  fadeMaster(0.0001,0.15);
+  stopNodes();
+  songPlaying=false; updateSongUI();
+}
+function stopSong(){
+  pauseSong(); currentStep=0; fileOffset=0;
+}
+const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function updateSongUI(){
+  document.querySelectorAll(".songchip").forEach(ch=>{
+    const on=(ch.dataset.song==="none"&&selectedSong.type==="none")||
+             (selectedSong.type==="builtin"&&ch.dataset.song===selectedSong.id);
+    ch.classList.toggle("on",on);
+  });
+  $("addSongBtn").classList.toggle("on",selectedSong.type==="file");
+  const nameEl=$("songName");
+  if(selectedSong.type==="builtin")
+    nameEl.innerHTML="&#9835; <b>"+esc(selectedSong.name)+"</b> · built-in, free";
+  else if(selectedSong.type==="file")
+    nameEl.innerHTML="&#9835; <b>"+esc(selectedSong.name)+"</b> · your song, stays on your phone";
+  else
+    nameEl.textContent="No song — your video will be silent.";
+  const pv=$("previewBtn");
+  pv.disabled=selectedSong.type==="none";
+  pv.innerHTML=songPlaying?"&#10074;&#10074;":"&#9654;";
+  pv.setAttribute("aria-pressed",songPlaying?"true":"false");
+  pv.dataset.playing=songPlaying?"true":"false";
+}
+function selectSong(sel){
+  stopSong();
+  selectedSong=sel;
+  updateSongUI();
+  if(sel.type!=="none") startSong(true);
+}
+(function buildSongChips(){
+  const box=$("songChips");
+  for(const t of TRACKS){
+    const b=document.createElement("button");
+    b.className="songchip"; b.dataset.song=t.id; b.textContent=t.name;
+    b.addEventListener("click",()=>selectSong({type:"builtin",id:t.id,name:t.name}));
+    box.appendChild(b);
+  }
+  const none=document.createElement("button");
+  none.className="songchip"; none.dataset.song="none"; none.textContent="No song";
+  none.addEventListener("click",()=>selectSong({type:"none",name:"No song"}));
+  box.appendChild(none);
+  updateSongUI();
+})();
+$("previewBtn").addEventListener("click",()=>{
+  if(songPlaying) pauseSong(); else startSong(false);
+});
+$("addSongBtn").addEventListener("click",()=>$("songInput").click());
+$("songInput").addEventListener("change",async()=>{
+  const f=$("songInput").files&&$("songInput").files[0];
+  $("songInput").value="";
+  if(!f) return;
+  if(!ensureAudio()){
+    $("status").textContent="Songs are not supported in this browser.";
+    return;
+  }
+  $("status").textContent="Loading your song…";
+  try{
+    const buf=await actx.decodeAudioData(await f.arrayBuffer());
+    userSong={name:f.name.replace(/\.[^.]+$/,""),buffer:buf};
+    $("status").textContent="";
+    selectSong({type:"file",name:userSong.name});
+  }catch(e){
+    $("status").textContent="That song could not be opened. Please try another audio file.";
+  }
+});
+
 /* ---------- make / controls ---------- */
 $("useBtn").addEventListener("click",()=>{
+  ensureAudio();               /* unlock audio inside the tap */
   $("making").classList.add("show");
   setTimeout(()=>{
     for(const k in mosaicCache) delete mosaicCache[k];
@@ -726,7 +977,7 @@ $("useBtn").addEventListener("click",()=>{
 });
 $("replayBtn").addEventListener("click",()=>{ if(!recording) play(); });
 $("anotherBtn").addEventListener("click",()=>{
-  stopLoop(); state="idle"; show("landing");
+  stopLoop(); stopSong(); state="idle"; show("landing");
 });
 function setMode(m){
   mode=m;
@@ -754,7 +1005,12 @@ $("downloadBtn").addEventListener("click",()=>{
     status.textContent="Video download is not supported in this browser. Try Chrome on Android, or screen-record the replay.";
     return;
   }
-  const mimes=["video/mp4;codecs=avc1","video/mp4","video/webm;codecs=vp9","video/webm"];
+  const withSong=selectedSong.type!=="none";
+  const mimes=withSong
+    ? ["video/mp4;codecs=avc1.640028,mp4a.40.2","video/mp4;codecs=avc1,mp4a.40.2",
+       "video/mp4;codecs=avc1","video/mp4",
+       "video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"]
+    : ["video/mp4;codecs=avc1","video/mp4","video/webm;codecs=vp9","video/webm"];
   const mime=mimes.find(m=>{try{return MediaRecorder.isTypeSupported(m);}catch(e){return false;}});
   if(!mime){
     status.textContent="Video download is not supported in this browser. Try Chrome on Android, or screen-record the replay.";
@@ -764,8 +1020,14 @@ $("downloadBtn").addEventListener("click",()=>{
   $("downloadBtn").disabled=true;
   status.textContent="Recording your video — watch it play once…";
   window.scrollTo({top:0,behavior:"smooth"});
-  const stream=cv.captureStream(30);
-  const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:9000000});
+  const vStream=cv.captureStream(30);
+  let stream=vStream;
+  if(withSong&&ensureAudio()){
+    stream=new MediaStream([...vStream.getVideoTracks(),
+                            ...streamDest.stream.getAudioTracks()]);
+  }
+  const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:9000000,
+                                      audioBitsPerSecond:192000});
   const chunks=[];
   rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
   rec.onstop=()=>{
